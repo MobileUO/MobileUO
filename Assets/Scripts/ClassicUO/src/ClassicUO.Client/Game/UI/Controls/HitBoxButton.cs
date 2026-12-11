@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-2-Clause
+// MobileUO: ported from TazUO, mainly used for Memento
 
 using ClassicUO.Game.Scenes;
 using ClassicUO.Input;

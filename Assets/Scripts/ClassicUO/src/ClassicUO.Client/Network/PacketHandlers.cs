@@ -6589,6 +6589,7 @@ namespace ClassicUO.Network
 
                 string entry = gparams[0];
 
+                // MobileUO: ported hitbox/onclick/GumpHelpers from TazUO
                 if (string.Equals(entry, "button", StringComparison.InvariantCultureIgnoreCase))
                 {
                     if (GumpHelpers.TryCreateButton(gparams, out Button button))
