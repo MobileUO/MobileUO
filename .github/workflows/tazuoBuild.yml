@@ -1,4 +1,4 @@
-name: Build & Release
+name: Build & Release (tazuodev)
 
 on:
   push:
@@ -14,6 +14,8 @@ permissions:
 
 env:
   BLEEDING_EDGE_TAG: "MandoTazUO-BleedingEdge"
+  BUILD_NUMBER_OFFSET: 0
+  NOTES_MAX_LENGTH: 1500
 
 jobs:
   getVersionNumber:
@@ -22,6 +24,7 @@ jobs:
     outputs: 
       baseVersionNumber: ${{ steps.version.outputs.baseVersionNumber }}
       fullVersionNumber: ${{ steps.version.outputs.fullVersionNumber }}
+      buildNumber: ${{ steps.version.outputs.buildNumber }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,22 +35,38 @@ jobs:
         id: version
         run: |
           version=$(cat Assets/Scripts/VersionNumber.txt | tr -d '\n')
+          buildNumber=$(( ${{ github.run_number }} + ${{ env.BUILD_NUMBER_OFFSET }} ))
           echo "baseVersionNumber=$version" >> $GITHUB_OUTPUT
-          echo "fullVersionNumber=${version}+${{ github.run_number }}" >> $GITHUB_OUTPUT
+          echo "buildNumber=$buildNumber" >> $GITHUB_OUTPUT
+          echo "fullVersionNumber=${version}+${buildNumber}" >> $GITHUB_OUTPUT
   buildForAllSupportedPlatforms:
-    name: Build for ${{ matrix.targetPlatform }}
+    name: Build for ${{ matrix.targetPlatform }} (${{ matrix.androidExportType }})
     needs: getVersionNumber
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        targetPlatform:
+        include:
+          - targetPlatform: Android
+            androidExportType: androidPackage
+            extension: apk
+            keystoreBase64Secret: ANDROID_RELEASE_KEYSTORE_BASE64
+            keystorePassSecret: ANDROID_RELEASE_KEYSTORE_PASS
+            keyaliasNameSecret: ANDROID_RELEASE_KEYALIAS_NAME
+            keyaliasPassSecret: ANDROID_RELEASE_KEYALIAS_PASS
+          # - targetPlatform: Android
+          #   androidExportType: androidAppBundle
+          #   extension: aab
+          #   keystoreBase64Secret: ANDROID_UPLOAD_KEYSTORE_BASE64
+          #   keystorePassSecret: ANDROID_UPLOAD_KEYSTORE_PASS
+          #   keyaliasNameSecret: ANDROID_UPLOAD_KEYALIAS_NAME
+          #   keyaliasPassSecret: ANDROID_UPLOAD_KEYALIAS_PASS
           #- StandaloneOSX # Build a macOS standalone (Intel 64-bit).
           #- StandaloneWindows # Build a Windows standalone.
           #- StandaloneWindows64 # Build a Windows 64-bit standalone.
           #- StandaloneLinux64 # Build a Linux 64-bit standalone.
           #- iOS # Build an iOS player.
-          - Android # Build an Android .apk standalone app.
+          #- Android # Build an Android .apk standalone app.
           #- WebGL # WebGL.
     steps:
       - uses: actions/checkout@v4
@@ -94,28 +113,30 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
           BUILD_ENV: Staging
-          GITHUB_BUILD_NUMBER: ${{ github.run_number }}
+          GITHUB_BUILD_NUMBER: ${{ needs.getVersionNumber.outputs.buildNumber }}
         with:
           dockerWorkspacePath: /github/workspace
           targetPlatform: ${{ matrix.targetPlatform }}
+          androidExportType: ${{ matrix.androidExportType }}
+          androidVersionCode: ${{ needs.getVersionNumber.outputs.buildNumber }}
           customParameters: >
             -BUILD_ENV ${{ env.BUILD_ENV }}
             -GITHUB_BUILD_NUMBER ${{ env.GITHUB_BUILD_NUMBER }}
           androidKeystoreName: user.keystore # This file won't exist, but this property needs to exist
-          androidKeystoreBase64: ${{ secrets.ANDROID_STAGING_KEYSTORE_BASE64 }}
-          androidKeystorePass:  ${{ secrets.ANDROID_STAGING_KEYSTORE_PASS }}
-          androidKeyaliasName:  ${{ secrets.ANDROID_STAGING_KEYALIAS_NAME }}
-          androidKeyaliasPass:  ${{ secrets.ANDROID_STAGING_KEYALIAS_PASS }}
-      - name: Rename output APK
+          androidKeystoreBase64: ${{ secrets[matrix.keystoreBase64Secret] }}
+          androidKeystorePass: ${{ secrets[matrix.keystorePassSecret] }}
+          androidKeyaliasName: ${{ secrets[matrix.keyaliasNameSecret] }}
+          androidKeyaliasPass: ${{ secrets[matrix.keyaliasPassSecret] }}
+      - name: Rename Android output
         if: matrix.targetPlatform == 'Android'
         run: |
           mkdir -p final/${{ matrix.targetPlatform }} # have to copy renamed APK due to permission issues - can't just rename'
-          cp build/${{ matrix.targetPlatform }}/Android.apk final/${{ matrix.targetPlatform }}/MandoTazUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}.apk
+          cp build/${{ matrix.targetPlatform }}/Android.${{ matrix.extension }} final/${{ matrix.targetPlatform }}/MandoTazUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}.${{ matrix.extension }}
       - name: Upload Android artifact
         if: matrix.targetPlatform == 'Android'
         uses: actions/upload-artifact@v4
         with:
-          name: Build-${{ matrix.targetPlatform }}-MandoTazUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}
+          name: Build-${{ matrix.targetPlatform }}-${{ matrix.extension }}-MandoTazUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}
           path: final/${{ matrix.targetPlatform }}
       - name: Upload non-Android artifact
         if: matrix.targetPlatform != 'Android'
@@ -157,6 +178,10 @@ jobs:
           else
             echo "Generating release notes from commit $BLEED_BASE to HEAD."
             notes=$(git log $BLEED_BASE..HEAD --pretty=format:%B)
+          fi
+          max_length=${{ env.NOTES_MAX_LENGTH }}
+          if [ ${#notes} -gt "$max_length" ]; then
+            notes="${notes:0:$max_length}"$'\n'"... (truncated)"
           fi
           printf "BLEED_NOTES<<EOF\n%s\nEOF\n" "$notes" >> $GITHUB_OUTPUT
       - name: Remove old MandoTazUO BleedingEdge Release
@@ -209,7 +234,9 @@ jobs:
         if: steps.version_check.outputs.new_release == 'true'
         id: ver_base
         run: |
-          prev=$(git tag --list "v[0-9]*\.[0-9]*\.[0-9]*" --sort=-v:refname | grep -v "^v${{ needs.getVersionNumber.outputs.baseVersionNumber }}$" | head -n 1)
+          # Note: CUO based MobileUO builds are only 1.x.x
+          # TazUO based MobileUO builds are only 2.x.x
+          prev=$(git tag --list "v2*\.[0-9]*\.[0-9]*" --sort=-v:refname | grep -E '^v2\.[0-9]+\.[0-9]+$' | grep -v "^v${{ needs.getVersionNumber.outputs.baseVersionNumber }}$" | head -n 1)
           if [ -n "$prev" ]; then
             echo "VER_BASE=$(git rev-parse $prev)" >> $GITHUB_ENV
           else
@@ -225,6 +252,10 @@ jobs:
           else
             echo "Generating release notes from commit $VER_BASE to HEAD."
             notes=$(git log $VER_BASE..HEAD --pretty=format:%B)
+          fi
+          max_length=${{ env.NOTES_MAX_LENGTH }}
+          if [ ${#notes} -gt "$max_length" ]; then
+            notes="${notes:0:$max_length}"$'\n'"... (truncated)"
           fi
           printf "VER_NOTES<<EOF\n%s\nEOF\n" "$notes" >> $GITHUB_OUTPUT
       - name: Tag and push new version if needed
