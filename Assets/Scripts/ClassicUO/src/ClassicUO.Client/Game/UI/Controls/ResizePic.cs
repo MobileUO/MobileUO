@@ -129,8 +129,9 @@ namespace ClassicUO.Game.UI.Controls
 
             DW = Width - bounds5.Width - bounds2.Width;
 
+            // MobileUO: The bottom edge requires remaining width, not height, to prevent clicks falling through short backgrounds.
             if (
-                DH >= 1
+                DW >= 1
                 && PixelsInXY(
                     ref bounds6,
                     (ushort)(Graphic + 7),
