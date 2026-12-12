@@ -129,8 +129,9 @@ namespace ClassicUO.Game.UI.Controls
 
             DW = Width - bounds5.Width - bounds2.Width;
 
+            // MobileUO: The bottom edge requires remaining width, not height, to prevent clicks falling through short backgrounds.
             if (
-                DH >= 1
+                DW >= 1
                 && PixelsInXY(
                     ref bounds6,
                     (ushort)(Graphic + 7),
@@ -187,11 +188,6 @@ namespace ClassicUO.Game.UI.Controls
             int height = 0
         )
         {
-            if (x < 0 || y < 0 || width > 0 && x >= width || height > 0 && y >= height)
-            {
-                return false;
-            }
-
             if (bounds.Width == 0 || bounds.Height == 0)
             {
                 return false;
@@ -208,6 +204,12 @@ namespace ClassicUO.Game.UI.Controls
             if (height == 0)
             {
                 height = textureHeight;
+            }
+
+            // MobileUO: Validate bounds after resolving default dimensions to prevent false hits outside untiled pieces.
+            if (x < 0 || y < 0 || x >= width || y >= height)
+            {
+                return false;
             }
 
             while (x >= textureWidth && width >= textureWidth)
