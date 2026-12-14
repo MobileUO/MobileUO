@@ -10,6 +10,7 @@ using ClassicUO.Game.Scenes;
 using ClassicUO.Game.UI.Controls;
 using ClassicUO.Game.UI.Gumps;
 using ClassicUO.IO;
+using ClassicUO.Network.Helpers;
 using ClassicUO.Renderer;
 using ClassicUO.Resources;
 using ClassicUO.Utility;
@@ -6588,9 +6589,24 @@ namespace ClassicUO.Network
 
                 string entry = gparams[0];
 
+                // MobileUO: ported hitbox/onclick/GumpHelpers from TazUO
                 if (string.Equals(entry, "button", StringComparison.InvariantCultureIgnoreCase))
                 {
-                    gump.Add(new Button(gparams), page);
+                    if (GumpHelpers.TryCreateButton(gparams, out Button button))
+                    {
+                        gump.Add(button, page);
+                    }
+                }
+                else if (string.Equals(entry, "hitbox", StringComparison.InvariantCultureIgnoreCase))
+                {
+                    if (GumpHelpers.TryCreateHitBoxButton(gparams, out HitBoxButton hitBox))
+                    {
+                        gump.Add(hitBox, page);
+                    }
+                }
+                else if (string.Equals(entry, "onclick", StringComparison.InvariantCultureIgnoreCase))
+                {
+                    GumpHelpers.ApplyOnClick(gump, gparams);
                 }
                 else if (
                     string.Equals(
