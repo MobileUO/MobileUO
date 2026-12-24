@@ -1163,7 +1163,10 @@ namespace ClassicUO.Game.Scenes
             //batcher.DrawString(Fonts.Bold, $"Flushes: {batcher.FlushesDone}\nSwitches: {batcher.TextureSwitches}", 600, 200, new Vector3(0, 1, 0));
 
             // draw weather
-            _world.Weather.Draw(batcher, 0, 0); // TODO: fix the depth
+            Point weatherSize = use_render_target
+                ? new Point(_world_render_target.Width, _world_render_target.Height)
+                : new Point(Camera.Bounds.Width, Camera.Bounds.Height);
+            _world.Weather.Draw(batcher, 0, 0, weatherSize); // TODO: fix the depth
 
             batcher.End();
 

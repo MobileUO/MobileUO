@@ -29,6 +29,7 @@ namespace ClassicUO.Game
 
         private readonly WeatherEffect[] _effects = new WeatherEffect[MAX_WEATHER_EFFECT];
         private uint _timer, _windTimer, _lastTick;
+        private Point _effectSize;
         private readonly World _world;
 
         public Weather(World world)
@@ -61,6 +62,7 @@ namespace ClassicUO.Game
             Wind = 0;
             _windTimer = _timer = 0;
             CurrentWeather = null;
+            _effectSize = Point.Zero;
         }
 
         public void Generate(WeatherType type, byte count, byte temp)
@@ -176,8 +178,8 @@ namespace ClassicUO.Game
             while (CurrentCount < Count)
             {
                 ref WeatherEffect effect = ref _effects[CurrentCount++];
-                effect.X = RandomHelper.GetValue(0, Client.Game.Scene.Camera.Bounds.Width);
-                effect.Y = RandomHelper.GetValue(0, Client.Game.Scene.Camera.Bounds.Height);
+                // Placement is deferred until Draw knows the actual render target size.
+                effect.X = effect.Y = 0;
             }
         }
 
@@ -209,7 +211,7 @@ namespace ClassicUO.Game
             Client.Game.Audio.PlaySoundWithDistance(_world, sound, _world.Player.X + randX, _world.Player.Y + randY);
         }
 
-        public void Draw(UltimaBatcher2D batcher, int x, int y)
+        public void Draw(UltimaBatcher2D batcher, int x, int y, Point winsize)
         {
             bool removeEffects = false;
 
@@ -284,8 +286,23 @@ namespace ClassicUO.Game
             //        break;
             //}
 
-            //Point winpos = ProfileManager.CurrentProfile.GameWindowPosition;
-            Point winsize = new Point(Client.Game.Scene.Camera.Bounds.Width, Client.Game.Scene.Camera.Bounds.Height);
+            if (winsize.X <= 0 || winsize.Y <= 0)
+            {
+                return;
+            }
+
+            // Weather shares the world's render target, whose size changes with zoom.
+            if (_effectSize != winsize)
+            {
+                for (int i = 0; i < CurrentCount; i++)
+                {
+                    ref WeatherEffect effect = ref _effects[i];
+                    effect.X = RandomHelper.GetValue(0, winsize.X);
+                    effect.Y = RandomHelper.GetValue(0, winsize.Y);
+                }
+
+                _effectSize = winsize;
+            }
 
             Rectangle snowRect = new Rectangle(0, 0, 2, 2);
 
