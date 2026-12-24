@@ -94,7 +94,8 @@ namespace ClassicUO.Utility
             {
                 if (_string[_pos] == endQuote)
                 {
-                    if (!areTheSame)
+                    // MobileUO: only reuse closing quotes for @-delimited gump arguments
+                    if (!areTheSame || endQuote != '@')
                         _pos++; // skip end quote
                     return;
                 }
