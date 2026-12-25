@@ -72,8 +72,87 @@ namespace ClassicUO.Game.Managers
 
                 }
             );
+
+            // MobileUO: allow weather effects to be tested without a server weather packet.
+            Register("weather", WeatherCommand);
         }
 
+        // MobileUO: generate weather locally using the same types, density and temperature as a server packet.
+        private void WeatherCommand(string[] args)
+        {
+            if (args.Length < 2 || args.Length > 3)
+            {
+                PrintWeatherHelp();
+                return;
+            }
+
+            WeatherType type;
+
+            switch (args[1].ToLowerInvariant())
+            {
+                case "rain":
+                case "0":
+                case "0x00":
+                    type = WeatherType.WT_RAIN;
+                    break;
+                case "stormapproach":
+                case "1":
+                case "0x01":
+                    type = WeatherType.WT_STORM_APPROACH;
+                    break;
+                case "snow":
+                case "2":
+                case "0x02":
+                    type = WeatherType.WT_SNOW;
+                    break;
+                case "stormbrewing":
+                case "3":
+                case "0x03":
+                    type = WeatherType.WT_STORM_BREWING;
+                    break;
+                case "clear":
+                case "254":
+                case "0xfe":
+                    type = WeatherType.WT_INVALID_0;
+                    break;
+                case "255":
+                case "0xff":
+                    type = WeatherType.WT_INVALID_1;
+                    break;
+                default:
+                    PrintWeatherHelp();
+                    return;
+            }
+
+            byte density = 70;
+
+            if (args.Length == 3 && (!byte.TryParse(args[2], out density) || density > 70))
+            {
+                PrintWeatherHelp();
+                return;
+            }
+
+            // MobileUO: use ServUO's default temperatures of +15 for rain and -15 for snow.
+            byte temperature = type == WeatherType.WT_SNOW ? unchecked((byte)-15) : (byte)15;
+
+            if (type == WeatherType.WT_INVALID_0 || type == WeatherType.WT_INVALID_1)
+            {
+                density = temperature = 0;
+            }
+
+            // MobileUO: reset first so the same weather type can be regenerated with a different density.
+            _world.Weather.Reset();
+            _world.Weather.Generate(type, density, temperature);
+        }
+
+        // MobileUO: display the weather command's supported arguments in the system journal.
+        private void PrintWeatherHelp()
+        {
+            GameActions.Print(_world, "Usage: -weather <type> [density]");
+            GameActions.Print(_world, "Types: rain (0), stormapproach (1), snow (2), stormbrewing (3), clear (254/255)");
+            GameActions.Print(_world, "Density: 0-70 particles (default 70)");
+            GameActions.Print(_world, "Example: -weather snow 25");
+        }
 
         public void Register(string name, Action<string[]> callback)
         {

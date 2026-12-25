@@ -29,6 +29,8 @@ namespace ClassicUO.Game
 
         private readonly WeatherEffect[] _effects = new WeatherEffect[MAX_WEATHER_EFFECT];
         private uint _timer, _windTimer, _lastTick;
+        // MobileUO: tracks the coordinate space of the existing weather particles.
+        private Point _effectSize;
         private readonly World _world;
 
         public Weather(World world)
@@ -61,6 +63,8 @@ namespace ClassicUO.Game
             Wind = 0;
             _windTimer = _timer = 0;
             CurrentWeather = null;
+            // MobileUO: clear the previous particle coordinate space when resetting weather.
+            _effectSize = Point.Zero;
         }
 
         public void Generate(WeatherType type, byte count, byte temp)
@@ -173,11 +177,15 @@ namespace ClassicUO.Game
 
             _windTimer = 0;
 
+            // MobileUO: remember the viewport dimensions used to generate the initial particles.
+            _effectSize = new Point(Client.Game.Scene.Camera.Bounds.Width, Client.Game.Scene.Camera.Bounds.Height);
+
             while (CurrentCount < Count)
             {
                 ref WeatherEffect effect = ref _effects[CurrentCount++];
-                effect.X = RandomHelper.GetValue(0, Client.Game.Scene.Camera.Bounds.Width);
-                effect.Y = RandomHelper.GetValue(0, Client.Game.Scene.Camera.Bounds.Height);
+                // MobileUO: generate particles within the recorded coordinate space.
+                effect.X = RandomHelper.GetValue(0, _effectSize.X);
+                effect.Y = RandomHelper.GetValue(0, _effectSize.Y);
             }
         }
 
@@ -209,8 +217,15 @@ namespace ClassicUO.Game
             Client.Game.Audio.PlaySoundWithDistance(_world, sound, _world.Player.X + randX, _world.Player.Y + randY);
         }
 
-        public void Draw(UltimaBatcher2D batcher, int x, int y)
+        // MobileUO: receive the actual rendering dimensions instead of using the camera bounds.
+        public void Draw(UltimaBatcher2D batcher, int x, int y, Point winsize)
         {
+            // MobileUO: skip weather rendering until the rendering dimensions are valid.
+            if (winsize.X <= 0 || winsize.Y <= 0)
+            {
+                return;
+            }
+
             bool removeEffects = false;
 
             if (_timer < Time.Ticks)
@@ -284,8 +299,22 @@ namespace ClassicUO.Game
             //        break;
             //}
 
-            //Point winpos = ProfileManager.CurrentProfile.GameWindowPosition;
-            Point winsize = new Point(Client.Game.Scene.Camera.Bounds.Width, Client.Game.Scene.Camera.Bounds.Height);
+            // MobileUO: preserve relative particle positions when the render target changes size.
+            if (_effectSize != winsize)
+            {
+                for (int i = 0; i < CurrentCount; i++)
+                {
+                    ref WeatherEffect effect = ref _effects[i];
+                    effect.X = _effectSize.X > 0
+                        ? effect.X * winsize.X / _effectSize.X
+                        : RandomHelper.GetValue(0, winsize.X);
+                    effect.Y = _effectSize.Y > 0
+                        ? effect.Y * winsize.Y / _effectSize.Y
+                        : RandomHelper.GetValue(0, winsize.Y);
+                }
+
+                _effectSize = winsize;
+            }
 
             Rectangle snowRect = new Rectangle(0, 0, 2, 2);
 
