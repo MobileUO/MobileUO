@@ -126,7 +126,7 @@ namespace ClassicUO.Game.UI.Gumps
         private Checkbox _ignoreAllianceMessages;
         // MobileUO: added option to allow large chat box to be easier to click on
         // MobileUO: added option to use alternate journal text border for better readability
-        private Checkbox _ignoreGuildMessages, _useAlternateJournal, _useLargeSystemChatTextBox, _useAlternateJournalTextBorder;
+        private Checkbox _ignoreGuildMessages, _useAlternateJournal, _partyMessagesOverhead, _useLargeSystemChatTextBox, _useAlternateJournalTextBorder;
 
         // general
         private HSliderBar _sliderFPS, _circleOfTranspRadius;
@@ -2545,9 +2545,20 @@ namespace ClassicUO.Game.UI.Gumps
                 startY
             );
 
-            // MobileUO: added option to allow large chat box to be easier to click on
             startY += _useAlternateJournalTextBorder.Height + 2;
             startX = 5;
+
+            _partyMessagesOverhead = AddCheckBox
+            (
+                rightArea,
+                ResGumps.OverheadPartyMessages,
+                _currentProfile.OverheadPartyMessages,
+                startX,
+                startY
+            );
+
+            // MobileUO: added option to allow large chat box to be easier to click on
+            startY += _partyMessagesOverhead.Height + 2;
 
             _useLargeSystemChatTextBox = AddCheckBox
             (
@@ -3708,6 +3719,7 @@ namespace ClassicUO.Game.UI.Gumps
                     _useAlternateJournal.IsChecked = false;
                     // MobileUO: added option to use alternate journal text border for better readability
                     _useAlternateJournalTextBorder.IsChecked = false;
+                    _partyMessagesOverhead.IsChecked = false;
                     // MobileUO: added option to allow large chat box to be easier to click on
                     _useLargeSystemChatTextBox.IsChecked = false;
 
@@ -3942,6 +3954,7 @@ namespace ClassicUO.Game.UI.Gumps
             _currentProfile.ActivateChatAdditionalButtons = _chatAdditionalButtonsCheckbox.IsChecked;
             _currentProfile.ActivateChatShiftEnterSupport = _chatShiftEnterCheckbox.IsChecked;
             _currentProfile.SaveJournalToFile = _saveJournalCheckBox.IsChecked;
+            _currentProfile.OverheadPartyMessages = _partyMessagesOverhead.IsChecked;
 
             // video
             _currentProfile.EnableDeathScreen = _enableDeathScreen.IsChecked;

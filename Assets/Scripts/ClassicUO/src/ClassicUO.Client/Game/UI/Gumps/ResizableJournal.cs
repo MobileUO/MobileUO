@@ -365,7 +365,6 @@ namespace ClassicUO.Game.UI.Gumps
                     lastWidth = Width;
                     lastHeight = Height;
 
-                    // MobileUO: backported linewrap fix
                     foreach (JournalData jdata in journalDatas)
                     {
                         // MobileUO: added option to use alternate journal text border for better readability
@@ -425,7 +424,6 @@ namespace ClassicUO.Game.UI.Gumps
 
                 journalDatas.AddToBack(
                     new JournalData(
-                        // MobileUO: backported linewrap fix
                         new Label($"{e.Name}: {e.Text}", e.IsUnicode, e.Hue, Width - BORDER_WIDTH - timeS.Width, font: e.Font, style: fontStyle),
                         timeS,
                         e.TextType,
@@ -500,7 +498,6 @@ namespace ClassicUO.Game.UI.Gumps
                     TimeStamp?.Dispose();
                 }
 
-                // MobileUO: backported linewrap fix
                 public Label EntryText { get; set; }
                 public Label TimeStamp { get; }
                 public TextType TextType { get; }
