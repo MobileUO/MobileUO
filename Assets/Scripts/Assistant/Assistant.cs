@@ -1021,8 +1021,9 @@ namespace ClassicUO.Game.UI.Gumps
             }
             Add(leftArea, page);
             starty += leftArea.Height + _buttonHeight;
-            int w = (WIDTH >> 3) * 2;
-            int controlX = (startx >> 2) + (_buttonWidth >> 1) + (_buttonWidth >> 2);
+            const int controlWidthIncrease = 15;
+            int w = (WIDTH >> 3) * 2 + controlWidthIncrease;
+            int controlX = (startx >> 2) + (_buttonWidth >> 1) + (_buttonWidth >> 2) - controlWidthIncrease;
             int seasonY = starty - (_buttonHeight >> 3);
             Add(new Label("Season", true, ScriptTextBox.GRAY_HUE, font: FONT) { X = _buttonWidth >> 2, Y = seasonY + 4 }, page);
             _seasonSelected = new Combobox(controlX, seasonY, w,
