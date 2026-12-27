@@ -1168,12 +1168,14 @@ namespace ClassicUO
                     //When targeting SystemChat textbox, "auto-press" return key so that the text entered on the TouchScreenKeyboard is submitted right away
                     if (UIManager.KeyboardFocusControl != null && UIManager.KeyboardFocusControl == UIManager.SystemChat?.TextBoxControl)
                     {
-                        //Handle different chat modes
-                        HandleChatMode(text);
+                        // MobileUO: Preserve chat mode between parts of a multipart message
+                        if (UIManager.SystemChat.Mode == ChatMode.Default)
+                        {
+                            HandleChatMode(text);
+                        }
+                        // MobileUO: SystemChatControl resets the chat mode after the final part is sent
                         //"Press" return
                         UIManager.KeyboardFocusControl.InvokeKeyDown(SDL_Keycode.SDLK_RETURN, SDL_Keymod.KMOD_NONE);
-                        //Revert chat mode to default
-                        UIManager.SystemChat.Mode = ChatMode.Default;
                     }
                     // similarly, for renaming pets or renaming a skill group, press enter
                     else if (UIManager.KeyboardFocusControl != null && UIManager.KeyboardFocusControl is StbTextBox stb &&
