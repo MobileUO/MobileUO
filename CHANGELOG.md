@@ -10,6 +10,7 @@ Notable changes to MobileUO, grouped by version.
 * ***Feature:*** The counter bar can count and use equipped items. An empty counter bar displays instructions and cannot be locked while those instructions are visible. [PR #142](https://github.com/MobileUO/MobileUO/pull/142)
 * ***Fix:*** Fixed a crash when clicking Default on the Counters options screen. [PR #141](https://github.com/MobileUO/MobileUO/pull/141)
 * ***Fix:*** Fixed camera zoom increasing when applying or saving options without changing the zoom level. [PR #143](https://github.com/MobileUO/MobileUO/pull/143)
+* ***Documentation:*** Added a versioned changelog documenting MobileUO's release history. [PR #145](https://github.com/MobileUO/MobileUO/pull/145)
 
 ## 1.0.39 - 12/25/26
 * ***Update:*** Updated the ClassicUO base to 1.1.0.181, including the changes from 1.1.0.180. [PR #138](https://github.com/MobileUO/MobileUO/pull/138) [PR #139](https://github.com/MobileUO/MobileUO/pull/139)
