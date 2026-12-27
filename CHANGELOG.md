@@ -11,6 +11,7 @@ Notable changes to MobileUO, grouped by version.
 * ***Fix:*** Fixed a crash when clicking Default on the Counters options screen. [PR #141](https://github.com/MobileUO/MobileUO/pull/141)
 * ***Fix:*** Fixed camera zoom increasing when applying or saving options without changing the zoom level. [PR #143](https://github.com/MobileUO/MobileUO/pull/143)
 * ***Documentation:*** Added a versioned changelog documenting MobileUO's release history. [PR #145](https://github.com/MobileUO/MobileUO/pull/145)
+* ***Fix:*** Fixed projectiles overshooting their target and reversing direction. [PR #146](https://github.com/MobileUO/MobileUO/pull/146)
 * ***Update:*** Updated the ClassicUO base to 1.1.0.189. [PR #147](https://github.com/MobileUO/MobileUO/pull/147)
 * ***Feature:*** Added support for composing chat messages up to 500 characters and sending them in parts of up to 100 characters, including on mobile. Added Ctrl+Backspace word deletion. [PR #147](https://github.com/MobileUO/MobileUO/pull/147)
 * ***Fix:*** Corrected counter bar sizing when restoring saved layouts. [PR #147](https://github.com/MobileUO/MobileUO/pull/147)
