@@ -69,9 +69,9 @@ jobs:
           key: Library-MandoUO-${{ matrix.targetPlatform }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt') }}-${{ github.sha }}
           restore-keys: |
             Library-MandoUO-${{ matrix.targetPlatform }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt') }}-
-      # this takes ~3 minutes
-      - if: matrix.targetPlatform == 'Android'
-        uses: jlumbroso/free-disk-space@v1.3.1
+      # Temporarily disabled to benchmark builds without disk space cleanup.
+      # - if: matrix.targetPlatform == 'Android'
+      #   uses: jlumbroso/free-disk-space@v1.3.1
       # this takes ~1 minute
       # - name: Check disk space before cleanup
       #   run: df -h
@@ -83,7 +83,7 @@ jobs:
       #       sudo swapoff -a
       #       sudo rm -rf /mnt/swapfile                # ~4GB
       #       sudo rm -rf /usr/share/swift             # ~3-4GB
-      - name: Check disk space after cleanup
+      - name: Check disk space before build
         run: df -h
       # test step for generating a dummy apk for testing build integrations without having to wait for longer Unity build
       # - name: Generate fake APK
@@ -111,6 +111,9 @@ jobs:
           androidKeystorePass:  ${{ secrets.ANDROID_STAGING_KEYSTORE_PASS }}
           androidKeyaliasName:  ${{ secrets.ANDROID_STAGING_KEYALIAS_NAME }}
           androidKeyaliasPass:  ${{ secrets.ANDROID_STAGING_KEYALIAS_PASS }}
+      - name: Check disk space after build
+        if: always()
+        run: df -h
       - name: Rename output APK
         if: matrix.targetPlatform == 'Android'
         run: |
