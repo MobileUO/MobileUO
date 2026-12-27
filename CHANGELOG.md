@@ -16,6 +16,8 @@ Notable changes to MobileUO, grouped by version.
 * ***Feature:*** Added support for composing chat messages up to 500 characters and sending them in parts of up to 100 characters, including on mobile. Added Ctrl+Backspace word deletion. [PR #147](https://github.com/MobileUO/MobileUO/pull/147)
 * ***Fix:*** Corrected counter bar sizing when restoring saved layouts. [PR #147](https://github.com/MobileUO/MobileUO/pull/147)
 * ***Feature:*** Added a season selection dropdown to the Assistant, defaulting to the server's season and allowing overrides when permitted by the server. [PR #148](https://github.com/MobileUO/MobileUO/pull/148)
+* ***Update:*** Updated the ClassicUO base to 1.1.0.190. [PR #149](https://github.com/MobileUO/MobileUO/pull/149)
+* ***Improvement:*** Pathfinding can now target non-walkable objects and walk to an adjacent tile when the destination is blocked, avoiding unnecessary pathfinding calculations that can freeze the client. [PR #149](https://github.com/MobileUO/MobileUO/pull/149)
 * ***Build:*** Improved Android build performance by reusing compatible Unity Library caches across commits and running disk cleanup only when less than 50 GiB of free space is available. Updated the cache action to v5 and added disk space logging before and after builds. [PR #150](https://github.com/MobileUO/MobileUO/pull/150)
 
 ## 1.0.39 - 12/25/26
