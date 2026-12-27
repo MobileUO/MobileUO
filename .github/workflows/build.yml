@@ -69,9 +69,21 @@ jobs:
           key: Library-MandoUO-${{ matrix.targetPlatform }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt') }}-${{ github.sha }}
           restore-keys: |
             Library-MandoUO-${{ matrix.targetPlatform }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt') }}-
-      # Temporarily disabled to benchmark builds without disk space cleanup.
-      # - if: matrix.targetPlatform == 'Android'
-      #   uses: jlumbroso/free-disk-space@v1.3.1
+      - name: Check disk space before cleanup
+        id: disk_space
+        shell: bash
+        run: |
+          df -h
+          # Check the workspace filesystem after restoring the Library cache.
+          # Only run cleanup if less than 50 GiB is available.
+          available_kib=$(df -Pk "$GITHUB_WORKSPACE" | awk 'NR == 2 { print $4 }')
+          if [[ ! "$available_kib" =~ ^[0-9]+$ ]] || (( available_kib < 50 * 1024 * 1024 )); then
+            echo "cleanup_needed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "cleanup_needed=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: matrix.targetPlatform == 'Android' && steps.disk_space.outputs.cleanup_needed == 'true'
+        uses: jlumbroso/free-disk-space@v1.3.1
       # this takes ~1 minute
       # - name: Check disk space before cleanup
       #   run: df -h
