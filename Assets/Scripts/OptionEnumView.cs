@@ -49,7 +49,7 @@ public class OptionEnumView : MonoBehaviour
             Client.Game?.UO?.Gumps?.ClearSpriteInfo();
             Client.Game?.UO?.Lights?.ClearSpriteInfo();
             Client.Game?.UO?.Texmaps?.ClearSpriteInfo();
-            Debug.Log("Cleared sprite info!");
+            Debug.Log("Cleared cached sprite information.");
         }
 
         UpdateText();
