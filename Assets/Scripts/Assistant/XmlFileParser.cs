@@ -804,7 +804,7 @@ namespace Assistant
                         //WriteData("UseObjectsLimit", $"0x{gump.UseObjectsLimit:X2}");
                         WriteData("SmartTargetRange", gump.SmartTargetRange.ToString());
                         WriteData("SmartTargetRangeValue", $"0x{gump.SmartTargetRangeValue:X2}");
-                        WriteData("FixedSeason", $"0x{gump.FixedSeason:X2}");
+                        WriteData("Season", $"0x{gump.FixedSeason:X2}");
                         WriteData("SmartTarget", $"0x{gump.SmartTarget:X2}");
                         WriteData("TargetShare", $"0x{gump.TargetShare:X2}");
                         WriteData("AutoBandageStartValue", $"0x{gump.AutoBandageStartValue:X2}");
@@ -1455,6 +1455,8 @@ namespace Assistant
                 {
                     return;
                 }
+                // Use a new profile key so legacy FixedSeason values do not enable a season override.
+                uint season = PlayerData.ServerDefaultSeason;
                 foreach (XmlElement data in root.GetElementsByTagName("data"))
                 {
                     string name = GetAttribute(data, "name");
@@ -1582,8 +1584,8 @@ namespace Assistant
                             case "smarttargetrangevalue":
                                 gump.SmartTargetRangeValue = GetByte(data);
                                 break;
-                            case "fixedseason":
-                                gump.FixedSeason = GetByte(data);
+                            case "season":
+                                season = GetUInt(data, PlayerData.ServerDefaultSeason);
                                 break;
                             case "smarttarget":
                                 gump.SmartTarget = GetByte(data);
@@ -1633,6 +1635,8 @@ namespace Assistant
                         }
                     }
                 }
+
+                gump.FixedSeason = season <= PlayerData.ServerDefaultSeason ? (byte)season : PlayerData.ServerDefaultSeason;
 
                 XmlElement sub = root["friends"];
                 gump.FriendDictionary.Clear();

@@ -16,8 +16,7 @@
  <data name="FilterBardsMusic">False</data>
  <data name="FilterSound">False</data>
  <data name="FilterWeather">False</data>
- <data name="FilterSeason">False</data>
- <data name="FixedSeason">0x0</data>
+ <data name="Season">0x05</data>
  <data name="FilterDeath">False</data>
  <data name="FilterRepeatedMessages">False</data>
  <data name="FilterOthersSpeechColor">False</data>
