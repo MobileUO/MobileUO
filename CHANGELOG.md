@@ -1,14 +1,10 @@
 # Changelog
 
-Notable changes to MobileUO, grouped by application version.
-
-Dates are the UTC dates of the version-number commits, not necessarily the publication dates of GitHub releases. Entries follow the ClassicUO-based `dev` branch, including the inherited MobileUO history, with the parallel legacy production version 0.9.0 identified separately. Development changes are listed under the first version in which they landed on `dev`; changes after the latest version bump are listed as Unreleased.
-
-The historical version sources are [Unity project settings](https://github.com/MobileUO/MobileUO/commits/dev/ProjectSettings/ProjectSettings.asset) and, beginning with 1.0.3, [VersionNumber.txt](https://github.com/MobileUO/MobileUO/commits/dev/Assets/Scripts/VersionNumber.txt). The initial Unity project contained a `1.0` setting before the first intentional MobileUO version, 0.1. No MobileUO 1.0.0 version bump was made on `dev`.
+Notable changes to MobileUO, grouped by version.
 
 ---
 
-## Unreleased
+## Unreleased (BleedingEdge)
 * ***Update:*** Updated the ClassicUO base to 1.1.0.187, including the 1.1.0.182 counter bar overhaul. [PR #141](https://github.com/MobileUO/MobileUO/pull/141) [PR #142](https://github.com/MobileUO/MobileUO/pull/142)
 * ***Feature:*** Resizable counter bar with configurable slots, item-count change highlighting, quantity comparisons, optional hue-independent counting, and the `UseCounterBarSlot` macro. [PR #141](https://github.com/MobileUO/MobileUO/pull/141)
 * ***Feature:*** The counter bar can count and use equipped items. An empty counter bar displays instructions and cannot be locked while those instructions are visible. [PR #142](https://github.com/MobileUO/MobileUO/pull/142)
