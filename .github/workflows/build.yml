@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - dev
+      - feature/build-performance
       # - github-workflow
   pull_request:
     branches:
@@ -56,15 +57,18 @@ jobs:
           fetch-depth: 0
           lfs: true
           fetch-tags: true
-      - uses: actions/cache@v3
+      - uses: actions/cache@v5
         with:
           path: ${{ github.workspace }}/Library
-          key: Library-${{ matrix.targetPlatform }}
-          # We don't want this as it cache busts too often:
-          #-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          # GitHub caches are immutable, so a commit-specific key allows the updated
+          # Library to be saved after each successful build. Reruns of the same commit
+          # restore their existing cache.
+          # For a new commit, restore the latest compatible cache for the same platform
+          # and Unity version, then let Unity rebuild only what it determines is necessary.
+          # Upgrading Unity changes the version hash and starts a fresh cache.
+          key: Library-MandoUO-${{ matrix.targetPlatform }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt') }}-${{ github.sha }}
           restore-keys: |
-                Library-${{ matrix.targetPlatform }}-
-                Library-
+            Library-MandoUO-${{ matrix.targetPlatform }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt') }}-
       # this takes ~3 minutes
       - if: matrix.targetPlatform == 'Android'
         uses: jlumbroso/free-disk-space@v1.3.1
@@ -130,7 +134,7 @@ jobs:
     needs: 
       - getVersionNumber
       - buildForAllSupportedPlatforms
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
     steps:
       - uses: actions/checkout@v4
         with:
