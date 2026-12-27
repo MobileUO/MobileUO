@@ -874,6 +874,7 @@ namespace ClassicUO.Game.UI.Gumps
         private HSliderBar _opacity;//_lightLevel, 
         private AssistCheckbox _loadLinkedProfile;//, _negotiateFeatures;
         private Combobox _profileSelected;//_lootSystem, 
+        private Combobox _seasonSelected;
         internal string ProfileSelected => _profileSelected.GetSelectedItem;
         private AssistArrowNumbersTextBox _assistSizeX, _assistSizeY;
 
@@ -1008,7 +1009,8 @@ namespace ClassicUO.Game.UI.Gumps
         private void BuildGeneral(int page)
         {
             int starty = (_buttonHeight * 2) - (_buttonHeight >> 2), startx = (WIDTH >> 5) * 13, diffx = (_buttonWidth - (_buttonWidth >> 3)) >> 2, diffy = ((_buttonHeight - (_buttonHeight >> 3)) >> 2);
-            AssistScrollArea leftArea = new AssistScrollArea(8, _buttonHeight * 2, (_buttonWidth >> 2) * 30, diffy * 45, true);
+            const int seasonRowHeight = 30;
+            AssistScrollArea leftArea = new AssistScrollArea(8, _buttonHeight * 2, (_buttonWidth >> 2) * 30, diffy * 45 - seasonRowHeight, true);
             Line.CreateRectangleArea(this, 3, starty, startx, leftArea.Height + (_buttonHeight >> 1), page, Color.Gray.PackedValue, 1, "Filters");
             FiltersCB = new AssistCheckbox[Filter.List.Count];
             for(int i = 0; i < Filter.List.Count; i++)
@@ -1019,9 +1021,26 @@ namespace ClassicUO.Game.UI.Gumps
             }
             Add(leftArea, page);
             starty += leftArea.Height + _buttonHeight;
-            int w = (WIDTH >> 3) * 2;
+            const int controlWidthIncrease = 15;
+            int w = (WIDTH >> 3) * 2 + controlWidthIncrease;
+            int controlX = (startx >> 2) + (_buttonWidth >> 1) + (_buttonWidth >> 2) - controlWidthIncrease;
+            int seasonY = starty - (_buttonHeight >> 3);
+            Add(new Label("Season", true, ScriptTextBox.GRAY_HUE, font: FONT) { X = _buttonWidth >> 2, Y = seasonY + 4 }, page);
+            _seasonSelected = new Combobox(controlX, seasonY, w,
+                new[] { "Spring", "Summer", "Fall", "Winter", "Desolation", "(Server Default)" }, PlayerData.ServerDefaultSeason)
+            {
+                IsEnabled = Engine.Instance.AllowBit(FeatureBit.FilterSeason)
+            };
+            _seasonSelected.OnOptionSelected += (sender, e) =>
+            {
+                if (World.Player != null)
+                    UOSObjects.Player?.ApplySeason();
+            };
+            Add(_seasonSelected, page);
+            starty += seasonRowHeight;
+
             Add(new Label("Opacity", true, ScriptTextBox.GRAY_HUE, font: FONT) { X = _buttonWidth >> 2, Y = starty - (_buttonHeight >> 2) }, page);
-            _opacity = new HSliderBar((startx >> 2) + (_buttonWidth >> 1) + (_buttonWidth >> 2), starty - (_buttonHeight >> 3), w, 0, 99, 99, HSliderBarStyle.MetalWidgetRecessedBar);
+            _opacity = new HSliderBar(controlX, starty - (_buttonHeight >> 3), w, 0, 99, 99, HSliderBarStyle.MetalWidgetRecessedBar);
             _opacity.ValueChanged += OnOpacityChanged;
             Add(_opacity, page);
             startx += _buttonWidth;
@@ -4084,7 +4103,28 @@ namespace ClassicUO.Game.UI.Gumps
             set => _limitTargetRangeTiles.Text = (_smartTargetRangeValue = Math.Max((byte)1, Math.Min(value, (byte)15))).ToString();
         }//limit 15
 
-        internal byte FixedSeason { get; set; }//byte
+        internal byte FixedSeason
+        {
+            get => (byte)_seasonSelected.SelectedIndex;
+            set
+            {
+                int season = Math.Min(value, PlayerData.ServerDefaultSeason);
+                if (_seasonSelected.SelectedIndex != season)
+                    _seasonSelected.SelectedIndex = season;
+            }
+        }
+
+        internal void UpdateSeasonFilter()
+        {
+            bool enabled = Engine.Instance.AllowBit(FeatureBit.FilterSeason);
+            if (_seasonSelected.IsEnabled != enabled)
+            {
+                _seasonSelected.IsEnabled = enabled;
+
+                if (FixedSeason < PlayerData.ServerDefaultSeason && World.Player != null)
+                    UOSObjects.Player?.ApplySeason();
+            }
+        }
 
         internal byte SmartTarget
         {

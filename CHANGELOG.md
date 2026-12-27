@@ -15,6 +15,7 @@ Notable changes to MobileUO, grouped by version.
 * ***Update:*** Updated the ClassicUO base to 1.1.0.189. [PR #147](https://github.com/MobileUO/MobileUO/pull/147)
 * ***Feature:*** Added support for composing chat messages up to 500 characters and sending them in parts of up to 100 characters, including on mobile. Added Ctrl+Backspace word deletion. [PR #147](https://github.com/MobileUO/MobileUO/pull/147)
 * ***Fix:*** Corrected counter bar sizing when restoring saved layouts. [PR #147](https://github.com/MobileUO/MobileUO/pull/147)
+* ***Feature:*** Added a season selection dropdown to the Assistant, defaulting to the server's season and allowing overrides when permitted by the server. [PR #148](https://github.com/MobileUO/MobileUO/pull/148)
 
 ## 1.0.39 - 12/25/26
 * ***Update:*** Updated the ClassicUO base to 1.1.0.181, including the changes from 1.1.0.180. [PR #138](https://github.com/MobileUO/MobileUO/pull/138) [PR #139](https://github.com/MobileUO/MobileUO/pull/139)

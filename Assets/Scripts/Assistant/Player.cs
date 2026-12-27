@@ -819,6 +819,8 @@ namespace Assistant
             set { m_GlobalLight = value; }
         }
 
+        internal const byte ServerDefaultSeason = 5;
+
         internal enum SeasonFlag
         {
             Spring,
@@ -840,26 +842,38 @@ namespace Assistant
             set { m_DefaultSeason = value; }
         }
 
+        private byte SelectedSeason => Engine.Instance.AllowBit(FeatureBit.FilterSeason)
+            ? UOSObjects.Gump.FixedSeason
+            : ServerDefaultSeason;
+
         /// <summary>
         /// Sets the player's season, set a default to revert back if required
         /// </summary>
         /// <param name="defaultSeason"></param>
-        internal void SetSeason(byte defaultSeason = 0)
+        internal void SetSeason(byte defaultSeason = (byte)SeasonFlag.Summer)
         {
-            if (UOSObjects.Gump.FixedSeason < 5)
-            {
-                byte season = UOSObjects.Gump.FixedSeason;
+            UOSObjects.Player.DefaultSeason = defaultSeason;
+            byte season = SelectedSeason;
 
+            if (season < ServerDefaultSeason)
+            {
                 UOSObjects.Player.Season = season;
-                UOSObjects.Player.DefaultSeason = defaultSeason;
                 if (!m_SeasonTimer.Running)
                     m_SeasonTimer.Start();
             }
             else
             {
+                m_SeasonTimer.Stop();
                 UOSObjects.Player.Season = defaultSeason;
-                UOSObjects.Player.DefaultSeason = defaultSeason;
             }
+        }
+
+        internal void ApplySeason()
+        {
+            m_SeasonTimer.Stop();
+            byte season = SelectedSeason;
+            Season = season < ServerDefaultSeason ? season : DefaultSeason;
+            Engine.Instance.SendToClient(new SeasonChange(Season, true));
         }
 
         internal static Timer m_SeasonTimer = new SeasonTimer();
@@ -872,7 +886,9 @@ namespace Assistant
 
             protected override void OnTick()
             {
-                Engine.Instance.SendToClient(new SeasonChange(UOSObjects.Player.Season, true));
+                if (UOSObjects.Player != null && UOSObjects.Player.SelectedSeason < ServerDefaultSeason)
+                    Engine.Instance.SendToClient(new SeasonChange(UOSObjects.Player.Season, true));
+
                 m_SeasonTimer.Stop();
             }
         }
