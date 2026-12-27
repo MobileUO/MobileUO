@@ -12,6 +12,7 @@ Notable changes to MobileUO, grouped by version.
 * ***Fix:*** Fixed camera zoom increasing when applying or saving options without changing the zoom level. [PR #143](https://github.com/MobileUO/MobileUO/pull/143)
 * ***Documentation:*** Added a versioned changelog documenting MobileUO's release history. [PR #145](https://github.com/MobileUO/MobileUO/pull/145)
 * ***Fix:*** Fixed projectiles overshooting their target and reversing direction. [PR #146](https://github.com/MobileUO/MobileUO/pull/146)
+* ***Feature:*** Added a season selection dropdown to the Assistant, defaulting to the server's season and allowing overrides when permitted by the server. [PR #148](https://github.com/MobileUO/MobileUO/pull/148)
 
 ## 1.0.39 - 12/25/26
 * ***Update:*** Updated the ClassicUO base to 1.1.0.181, including the changes from 1.1.0.180. [PR #138](https://github.com/MobileUO/MobileUO/pull/138) [PR #139](https://github.com/MobileUO/MobileUO/pull/139)
