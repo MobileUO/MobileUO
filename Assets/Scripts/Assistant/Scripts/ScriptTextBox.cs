@@ -73,9 +73,9 @@ namespace ClassicUO.Game.UI.Controls
             Multiline = true;
         }
 
-        protected override void OnTextChanged()
+        protected override void OnTextChanged(string previousText)
         {
-            base.OnTextChanged();
+            base.OnTextChanged(previousText);
             _sfp.UpdateCoords(this);
             if(Interpreter.CmdArgs.Count > 0)
             {
