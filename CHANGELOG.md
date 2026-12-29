@@ -5,6 +5,8 @@ Notable changes to MobileUO, grouped by version.
 ---
 
 ## Unreleased (BleedingEdge)
+
+## 1.0.40 - 12/29/26
 * ***Update:*** Updated the ClassicUO base to 1.1.0.187, including the 1.1.0.182 counter bar overhaul. [PR #141](https://github.com/MobileUO/MobileUO/pull/141) [PR #142](https://github.com/MobileUO/MobileUO/pull/142)
 * ***Feature:*** Resizable counter bar with configurable slots, item-count change highlighting, quantity comparisons, optional hue-independent counting, and the `UseCounterBarSlot` macro. [PR #141](https://github.com/MobileUO/MobileUO/pull/141)
 * ***Feature:*** The counter bar can count and use equipped items. An empty counter bar displays instructions and cannot be locked while those instructions are visible. [PR #142](https://github.com/MobileUO/MobileUO/pull/142)
