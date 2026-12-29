@@ -88,6 +88,10 @@ namespace ClassicUO.Configuration
 
         [JsonPropertyName("plugins")] public string[] Plugins { get; set; } = { @"./Assistant/Razor.dll" };
 
+        // MobileUO: ClientRunner loads settings using Newtonsoft.Json.
+        [Newtonsoft.Json.JsonProperty("files_override")]
+        [JsonPropertyName("files_override")] public string OverrideFile { get; set; }
+
         // MobileUO: added variable
         [JsonPropertyName("internal_assistant")]
         public bool EnableInternalAssistant { get; set; } = true;
