@@ -2323,6 +2323,15 @@ namespace ClassicUO.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Add speaker serial to journal entries.
+        /// </summary>
+        public static string JournalFileWithSerial {
+            get {
+                return ResourceManager.GetString("JournalFileWithSerial", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Key combination already exists..
         /// </summary>
         public static string KeyCombinationAlreadyExists {
@@ -2747,6 +2756,15 @@ namespace ClassicUO.Resources {
             }
         }
         
+        /// <summary>
+        ///   Looks up a localized string similar to Keep at most this many journal files:.
+        /// </summary>
+        public static string MaxJournalFiles {
+            get {
+                return ResourceManager.GetString("MaxJournalFiles", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Max Stats.
         /// </summary>

@@ -1661,4 +1661,10 @@ start your first counter</value>
   <data name="Prompt" xml:space="preserve">
     <value>[Prompt]:</value>
   </data>
+  <data name="MaxJournalFiles" xml:space="preserve">
+    <value>Keep at most this many journal files:</value>
+  </data>
+  <data name="JournalFileWithSerial" xml:space="preserve">
+    <value>Add speaker serial to journal entries</value>
+  </data>
 </root>

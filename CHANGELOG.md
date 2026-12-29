@@ -32,6 +32,9 @@ Notable changes to MobileUO, grouped by version.
 * ***Update:*** Updated the ClassicUO base to 1.1.0.198, including the changes from 1.1.0.197. [PR #155](https://github.com/MobileUO/MobileUO/pull/155)
 * ***Fix:*** Restored loading of patches from `verdata.mul`. [PR #155](https://github.com/MobileUO/MobileUO/pull/155)
 * ***Improvement:*** Improved game file override initialization, added configurable file overrides in `settings.json`, and moved UOP installation detection earlier in the loading process. [PR #155](https://github.com/MobileUO/MobileUO/pull/155)
+* ***Update:*** Updated the ClassicUO base to 1.1.0.200, including the changes from 1.1.0.199. [PR #156](https://github.com/MobileUO/MobileUO/pull/156)
+* ***Feature:*** Added a color picker button for copying hues from existing objects, with automatic color and slider selection. [PR #156](https://github.com/MobileUO/MobileUO/pull/156)
+* ***Feature:*** Added configurable journal log retention and an option to include speaker serials in journal log files. These settings are shared across character profiles. [PR #156](https://github.com/MobileUO/MobileUO/pull/156)
 
 ## 1.0.39 - 12/25/26
 * ***Update:*** Updated the ClassicUO base to 1.1.0.181, including the changes from 1.1.0.180. [PR #138](https://github.com/MobileUO/MobileUO/pull/138) [PR #139](https://github.com/MobileUO/MobileUO/pull/139)
