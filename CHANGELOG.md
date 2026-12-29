@@ -27,6 +27,8 @@ Notable changes to MobileUO, grouped by version.
 * ***Update:*** Updated the ClassicUO base to 1.1.0.194. [PR #153](https://github.com/MobileUO/MobileUO/pull/153)
 * ***Improvement:*** Server prompts now have a dedicated chat mode with a visible prompt label and improved response and cancellation handling. [PR #153](https://github.com/MobileUO/MobileUO/pull/153)
 * ***Fix:*** Corrected system chat label, text box and background layout, improved chat mode colors, and fixed event subscription cleanup when logging out. [PR #153](https://github.com/MobileUO/MobileUO/pull/153)
+* ***Update:*** Updated the ClassicUO base to 1.1.0.196, including the changes from 1.1.0.195. [PR #154](https://github.com/MobileUO/MobileUO/pull/154)
+* ***Feature:*** Added support for eight New Legacy mounts, including the Manticore, Bear Zombie, Hildebrandt Dragon, Clydesdale Horse and four elemental horses. [PR #154](https://github.com/MobileUO/MobileUO/pull/154)
 
 ## 1.0.39 - 12/25/26
 * ***Update:*** Updated the ClassicUO base to 1.1.0.181, including the changes from 1.1.0.180. [PR #138](https://github.com/MobileUO/MobileUO/pull/138) [PR #139](https://github.com/MobileUO/MobileUO/pull/139)
