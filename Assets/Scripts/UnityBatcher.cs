@@ -51,7 +51,12 @@ namespace ClassicUO.Renderer
         private Material hueMaterial;
         private Material xbrMaterial;
 
-        private MeshHolder reusedMesh = new MeshHolder(256);
+        // MobileUO: every batch drawn in a frame needs its own mesh. Refilling one shared mesh between draws can
+        // overwrite batches the GPU has not drawn yet, which made sloped land tiles go black on iPad (Metal).
+        // The meshes are reused every frame.
+        private readonly List<MeshHolder> _frameMeshes = new List<MeshHolder>();
+        private int _frameMeshCount;
+        private int _meshFrame = -1;
 
         public float scale = 1;
         
@@ -2420,20 +2425,40 @@ namespace ClassicUO.Renderer
             _meshRun[_meshRunCount++] = quad;
         }
 
+        // MobileUO: returns a mesh that has not been used yet this frame
+        private MeshHolder GetFrameMesh()
+        {
+            int frame = UnityEngine.Time.frameCount;
+
+            if (frame != _meshFrame)
+            {
+                _meshFrame = frame;
+                _frameMeshCount = 0;
+            }
+
+            if (_frameMeshCount == _frameMeshes.Count)
+            {
+                _frameMeshes.Add(new MeshHolder(16)); // grows if a batch needs more
+            }
+
+            return _frameMeshes[_frameMeshCount++];
+        }
+
         public void FlushMeshBatch()
         {
             if (_meshRunCount == 0) 
                 return;
 
             // Populate mesh directly from the array
-            reusedMesh.Populate(_meshRun, 0, _meshRunCount);
+            MeshHolder meshHolder = GetFrameMesh();
+            meshHolder.Populate(_meshRun, 0, _meshRunCount);
 
             var mat = hueMaterial;
             mat.mainTexture = _meshRunTex.UnityTexture;
             mat.SetColor(Hue, new Color(_meshRunHue.x, _meshRunHue.y, _meshRunHue.z));
             mat.SetPass(0);
 
-            Graphics.DrawMeshNow(reusedMesh.Mesh, Vector3.zero, Quaternion.identity);
+            Graphics.DrawMeshNow(meshHolder.Mesh, Vector3.zero, Quaternion.identity);
             DrawMeshes++;
 
             _meshRunCount = 0;
@@ -2704,6 +2729,14 @@ namespace ClassicUO.Renderer
         {
             _vertexInfo = null;
             _basicUOEffect?.Dispose();
+
+            foreach (MeshHolder meshHolder in _frameMeshes)
+            {
+                UnityEngine.Object.Destroy(meshHolder.Mesh);
+            }
+
+            _frameMeshes.Clear();
+            _frameMeshCount = 0;
         }
 
         // MobileUO: make public
