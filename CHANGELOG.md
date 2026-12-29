@@ -35,6 +35,9 @@ Notable changes to MobileUO, grouped by version.
 * ***Update:*** Updated the ClassicUO base to 1.1.0.200, including the changes from 1.1.0.199. [PR #156](https://github.com/MobileUO/MobileUO/pull/156)
 * ***Feature:*** Added a color picker button for copying hues from existing objects, with automatic color and slider selection. [PR #156](https://github.com/MobileUO/MobileUO/pull/156)
 * ***Feature:*** Added configurable journal log retention and an option to include speaker serials in journal log files. These settings are shared across character profiles. [PR #156](https://github.com/MobileUO/MobileUO/pull/156)
+* ***Update:*** Updated the ClassicUO base to 1.1.0.211, including the changes from 1.1.0.210. [PR #157](https://github.com/MobileUO/MobileUO/pull/157)
+* ***Fix:*** Corrected fallback sound loading for missing sound entries defined in `Sound.def`. [PR #157](https://github.com/MobileUO/MobileUO/pull/157)
+* ***Fix:*** Missing Cliloc entries now return fallback text instead of null. [PR #157](https://github.com/MobileUO/MobileUO/pull/157)
 
 ## 1.0.39 - 12/25/26
 * ***Update:*** Updated the ClassicUO base to 1.1.0.181, including the changes from 1.1.0.180. [PR #138](https://github.com/MobileUO/MobileUO/pull/138) [PR #139](https://github.com/MobileUO/MobileUO/pull/139)
