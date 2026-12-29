@@ -24,6 +24,9 @@ Notable changes to MobileUO, grouped by version.
 * ***Improvement:*** Multipart system chat messages now display on separate lines while composing, and Ctrl+Backspace word deletion accounts for the caret position. [PR #151](https://github.com/MobileUO/MobileUO/pull/151)
 * ***Update:*** Updated the ClassicUO base to 1.1.0.193. [PR #152](https://github.com/MobileUO/MobileUO/pull/152)
 * ***Fix:*** Fixed chat mode labels overlapping the system chat text box when resizing. [PR #152](https://github.com/MobileUO/MobileUO/pull/152)
+* ***Update:*** Updated the ClassicUO base to 1.1.0.194. [PR #153](https://github.com/MobileUO/MobileUO/pull/153)
+* ***Improvement:*** Server prompts now have a dedicated chat mode with a visible prompt label and improved response and cancellation handling. [PR #153](https://github.com/MobileUO/MobileUO/pull/153)
+* ***Fix:*** Corrected system chat label, text box and background layout, improved chat mode colors, and fixed event subscription cleanup when logging out. [PR #153](https://github.com/MobileUO/MobileUO/pull/153)
 
 ## 1.0.39 - 12/25/26
 * ***Update:*** Updated the ClassicUO base to 1.1.0.181, including the changes from 1.1.0.180. [PR #138](https://github.com/MobileUO/MobileUO/pull/138) [PR #139](https://github.com/MobileUO/MobileUO/pull/139)
