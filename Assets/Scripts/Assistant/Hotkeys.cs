@@ -18,7 +18,7 @@ using ClassicUO.Network;
 using ClassicUO.Game.Managers;
 using ClassicUO.Assets;
 using ClassicUO.Game.UI.Controls;
-using SDL2;
+using SDL3;
 
 using System;
 using System.Linq;
@@ -177,7 +177,7 @@ namespace Assistant
                                 if (gump.SelectedHK == gump.MacroSelected)
                                     hkbox.SetKey((SDL.SDL_Keycode)skey, (SDL.SDL_Keymod)smod);
                                 else if (hkbox.Key == (SDL.SDL_Keycode)skey && hkbox.Mod == (SDL.SDL_Keymod)smod)
-                                    hkbox.SetKey(SDL.SDL_Keycode.SDLK_UNKNOWN, SDL.SDL_Keymod.KMOD_NONE);
+                                    hkbox.SetKey(SDL.SDL_Keycode.SDLK_UNKNOWN, SDL.SDL_Keymod.SDL_KMOD_NONE);
                                 break;
                             }
                         }

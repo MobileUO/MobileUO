@@ -12,7 +12,7 @@ using ClassicUO.Utility.Logging;
 using Microsoft.Xna.Framework;
 using Newtonsoft.Json;
 using PreferenceEnums;
-using SDL2;
+using SDL3;
 using System;
 using System.IO;
 using System.Linq;
@@ -268,18 +268,18 @@ public class ClientRunner : MonoBehaviour
 	        gameScene.JoystickInput = new Microsoft.Xna.Framework.Vector2(movementJoystick.Input.x, -1 * movementJoystick.Input.y);
         }
 
-        var keymod = SDL.SDL_Keymod.KMOD_NONE;
+        var keymod = SDL.SDL_Keymod.SDL_KMOD_NONE;
         if (ctrlKeyButtonPresenter.ToggledOn)
         {
-	        keymod |= SDL.SDL_Keymod.KMOD_CTRL;
+	        keymod |= SDL.SDL_Keymod.SDL_KMOD_CTRL;
         }
         if (altKeyButtonPresenter.ToggledOn)
         {
-	        keymod |= SDL.SDL_Keymod.KMOD_ALT;
+	        keymod |= SDL.SDL_Keymod.SDL_KMOD_ALT;
         }
         if (shiftKeyButtonPresenter.ToggledOn)
         {
-	        keymod |= SDL.SDL_Keymod.KMOD_SHIFT;
+	        keymod |= SDL.SDL_Keymod.SDL_KMOD_SHIFT;
         }
 
         Client.Game.KeymodOverride = keymod;

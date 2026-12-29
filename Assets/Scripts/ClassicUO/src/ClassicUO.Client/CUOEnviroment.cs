@@ -20,10 +20,11 @@ namespace ClassicUO
         public static bool SkipLoginScreen;
         public static bool NoServerPing;
 
-        public static readonly bool IsUnix = Environment.OSVersion.Platform != PlatformID.Win32NT && Environment.OSVersion.Platform != PlatformID.Win32Windows && Environment.OSVersion.Platform != PlatformID.Win32S && Environment.OSVersion.Platform != PlatformID.WinCE;
+        public static readonly bool IsWindows = Environment.OSVersion.Platform == PlatformID.Win32NT || Environment.OSVersion.Platform == PlatformID.Win32Windows || Environment.OSVersion.Platform == PlatformID.Win32S || Environment.OSVersion.Platform == PlatformID.WinCE;
+        public static readonly bool IsUnix = !IsWindows;
 
         // MobileUO: hard coded CUO version MobileUO is based on
-        public static readonly string Version = "1.1.0.196";// Assembly.GetExecutingAssembly()?.GetName()?.Version?.ToString() ?? "0.0.0.0";
+        public static readonly string Version = "1.1.0.212";// Assembly.GetExecutingAssembly()?.GetName()?.Version?.ToString() ?? "0.0.0.0";
         // MobileUO: removed readonly
         public static string ExecutablePath =
 #if NETFRAMEWORK
