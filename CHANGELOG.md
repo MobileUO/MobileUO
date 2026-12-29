@@ -29,6 +29,9 @@ Notable changes to MobileUO, grouped by version.
 * ***Fix:*** Corrected system chat label, text box and background layout, improved chat mode colors, and fixed event subscription cleanup when logging out. [PR #153](https://github.com/MobileUO/MobileUO/pull/153)
 * ***Update:*** Updated the ClassicUO base to 1.1.0.196, including the changes from 1.1.0.195. [PR #154](https://github.com/MobileUO/MobileUO/pull/154)
 * ***Feature:*** Added support for eight New Legacy mounts, including the Manticore, Bear Zombie, Hildebrandt Dragon, Clydesdale Horse and four elemental horses. [PR #154](https://github.com/MobileUO/MobileUO/pull/154)
+* ***Update:*** Updated the ClassicUO base to 1.1.0.198, including the changes from 1.1.0.197. [Compare](https://github.com/MobileUO/MobileUO/compare/dev...feature/catchup-to-latest-cuo)
+* ***Fix:*** Restored loading of patches from `verdata.mul`. [Compare](https://github.com/MobileUO/MobileUO/compare/dev...feature/catchup-to-latest-cuo)
+* ***Improvement:*** Improved game file override initialization, added configurable file overrides in `settings.json`, and moved UOP installation detection earlier in the loading process. [Compare](https://github.com/MobileUO/MobileUO/compare/dev...feature/catchup-to-latest-cuo)
 
 ## 1.0.39 - 12/25/26
 * ***Update:*** Updated the ClassicUO base to 1.1.0.181, including the changes from 1.1.0.180. [PR #138](https://github.com/MobileUO/MobileUO/pull/138) [PR #139](https://github.com/MobileUO/MobileUO/pull/139)
