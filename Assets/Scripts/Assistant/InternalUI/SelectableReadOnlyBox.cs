@@ -18,7 +18,7 @@ using ClassicUO.Assets;
 using ClassicUO.Renderer;
 using ClassicUO.Utility;
 using Microsoft.Xna.Framework;
-using SDL2;
+using SDL3;
 using StbTextEditSharp;
 using System;
 using System.Collections.Generic;
@@ -44,7 +44,7 @@ namespace ClassicUO.Game.UI.Controls
 
             switch (key)
             {
-                case SDL.SDL_Keycode.SDLK_a when Keyboard.Ctrl:
+                case SDL.SDL_Keycode.SDLK_A when Keyboard.Ctrl:
                     SelectAll();
                     break;
                 case SDL.SDL_Keycode.SDLK_ESCAPE:
@@ -55,7 +55,7 @@ namespace ClassicUO.Game.UI.Controls
                 case SDL.SDL_Keycode.SDLK_INSERT when IsEditable:
                     stb_key = ControlKeys.InsertMode;
                     break;
-                case SDL.SDL_Keycode.SDLK_c when Keyboard.Ctrl:
+                case SDL.SDL_Keycode.SDLK_C when Keyboard.Ctrl:
                     int selectStart = Math.Min(Stb.SelectStart, Stb.SelectEnd);
                     int selectEnd = Math.Max(Stb.SelectStart, Stb.SelectEnd);
 
