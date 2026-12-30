@@ -24,7 +24,7 @@ namespace ClassicUO
         public static readonly bool IsUnix = !IsWindows;
 
         // MobileUO: hard coded CUO version MobileUO is based on
-        public static readonly string Version = "1.1.0.213";// Assembly.GetExecutingAssembly()?.GetName()?.Version?.ToString() ?? "0.0.0.0";
+        public static readonly string Version = "1.1.0.221";// Assembly.GetExecutingAssembly()?.GetName()?.Version?.ToString() ?? "0.0.0.0";
         // MobileUO: removed readonly
         public static string ExecutablePath =
 #if NETFRAMEWORK
