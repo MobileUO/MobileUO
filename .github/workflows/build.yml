@@ -173,11 +173,7 @@ jobs:
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
       - name: Compile unsigned iOS application
-        env:
-          BASE_VERSION: ${{ needs.getVersionNumber.outputs.baseVersionNumber }}
         run: |
-          # iOS requires a numeric marketing version; the build number remains separate.
-          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $BASE_VERSION" build/iOS/iOS/Info.plist
           xcodebuild \
             -project build/iOS/iOS/Unity-iPhone.xcodeproj \
             -scheme Unity-iPhone \
