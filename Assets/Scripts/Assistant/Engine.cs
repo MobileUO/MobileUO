@@ -487,6 +487,7 @@ namespace Assistant
 
             private void OnDisconnected()
             {
+                PlayerData.m_SeasonTimer.Stop();
                 UOSObjects.Gump?.Dispose();
                 ScriptManager.OnLogout();
                 UOSObjects.ClearAll();
@@ -638,6 +639,7 @@ namespace Assistant
                     UOSObjects.Gump.DisableLoop();
                 }
                 UOSObjects.Gump.UpdateVendorsListGump();
+                UOSObjects.Gump.UpdateSeasonFilter();
             }
 
             private static char[] _Exceptions = new char[] { ' ', '-', '_' };

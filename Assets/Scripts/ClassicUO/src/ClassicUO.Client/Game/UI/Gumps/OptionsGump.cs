@@ -51,7 +51,7 @@ namespace ClassicUO.Game.UI.Gumps
 
 
         //counters
-        private Checkbox _enableCounters, _highlightOnUse, _highlightOnAmount, _enableAbbreviatedAmount;
+        private Checkbox _enableCounters, _highlightOnChange, _highlightOnAmount, _enableAbbreviatedAmount;
         private Checkbox _enableDragSelect, _dragSelectHumanoidsOnly, _dragSelectHostileOnly;
 
         // sounds
@@ -61,6 +61,9 @@ namespace ClassicUO.Game.UI.Gumps
         private FontSelector _fontSelectorChat;
         private Checkbox _forceUnicodeJournal;
         private InputField _gameWindowHeight;
+        private Checkbox _maxJournalFilesEnabled;
+        private InputField _maxJournalFiles;
+        private Checkbox _journalFileWithSerial;
 
         private Checkbox _gameWindowLock, _gameWindowFullsize;
         // GameWindowPosition
@@ -117,7 +120,7 @@ namespace ClassicUO.Game.UI.Gumps
         private ClickableColorBox _poisonColorPickerBox, _paralyzedColorPickerBox, _invulnerableColorPickerBox;
         private NiceButton _randomizeColorsButton;
         private Checkbox _restorezoomCheckbox, _zoomCheckbox;
-        private InputField _rows, _columns, _highlightAmount, _abbreviatedAmount;
+        private InputField _highlightAmount, _abbreviatedAmount;
 
         // speech
         private Checkbox _scaleSpeechDelay, _saveJournalCheckBox;
@@ -152,7 +155,7 @@ namespace ClassicUO.Game.UI.Gumps
         private Checkbox _showStatsMessage, _showSkillsMessage;
         private HSliderBar _showSkillsMessageDelta;
 
-
+        private GlobalProfile _globalProfile = ProfileManager.GlobalProfile;
         private Profile _currentProfile = ProfileManager.CurrentProfile;
 
         public OptionsGump(World world) : base(world, 0, 0)
@@ -1710,7 +1713,7 @@ namespace ClassicUO.Game.UI.Gumps
             section2.Add(AddLabel(null, ResGumps.DefaultZoom, startX, startY));
 
             var cameraZoomCount = (int)((camera.ZoomMax - camera.ZoomMin) / camera.ZoomStep);
-            var cameraZoomIndex = cameraZoomCount - (int)((camera.ZoomMax - camera.Zoom) / camera.ZoomStep);
+            var cameraZoomIndex = cameraZoomCount - (int)Math.Round((camera.ZoomMax - camera.Zoom) / camera.ZoomStep);
 
             section2.AddRight
             (
@@ -2455,6 +2458,61 @@ namespace ClassicUO.Game.UI.Gumps
                 World.Journal.CloseWriter();
             }
 
+            startX += 40;
+
+            _maxJournalFilesEnabled = AddCheckBox
+            (
+                rightArea,
+                ResGumps.MaxJournalFiles,
+                _globalProfile.MaxJournalFiles >= 0,
+                startX,
+                startY
+            );
+
+            startX += _maxJournalFilesEnabled.Width + 5;
+
+            _maxJournalFiles = AddInputField
+            (
+                rightArea,
+                startX,
+                startY,
+                50,
+                TEXTBOX_HEIGHT,
+                null,
+                50,
+                false,
+                true,
+                999
+            );
+
+            if (_globalProfile.MaxJournalFiles < 0)
+            {
+                // if the checkbox is unchecked, we set the value of the input field to 100
+                // so when the user checks it, there's a sensible default value.
+                _maxJournalFiles.SetText("100");
+            }
+            else
+            {
+                _maxJournalFiles.SetText(_globalProfile.MaxJournalFiles.ToString());
+            }
+
+            startX = 5;
+
+            startX += 40;
+            startY += _maxJournalFiles.Height + 2 + 5;
+
+            _journalFileWithSerial = AddCheckBox
+            (
+                rightArea,
+                ResGumps.JournalFileWithSerial,
+                _globalProfile.JournalFileWithSerial,
+                startX,
+                startY
+            );
+
+            startX = 5;
+            startY += _journalFileWithSerial.Height + 2 + 5;
+
             _chatAfterEnter = AddCheckBox
             (
                 rightArea,
@@ -2983,16 +3041,16 @@ namespace ClassicUO.Game.UI.Gumps
             startX += 40;
             startY += _enableCounters.Height + 2;
 
-            _highlightOnUse = AddCheckBox
+            _highlightOnChange = AddCheckBox
             (
                 rightArea,
-                ResGumps.HighlightOnUse,
-                _currentProfile.CounterBarHighlightOnUse,
+                ResGumps.HighlightOnChange,
+                _currentProfile.CounterBarHighlightOnChange,
                 startX,
                 startY
             );
 
-            startY += _highlightOnUse.Height + 2;
+            startY += _highlightOnChange.Height + 2;
 
             _enableAbbreviatedAmount = AddCheckBox
             (
@@ -3063,7 +3121,6 @@ namespace ClassicUO.Game.UI.Gumps
             startY += text.Height + 2;
             text = AddLabel(rightArea, ResGumps.CellSize, startX, startY);
 
-            int initialX = startX;
             startX += text.Width + 5;
 
             _cellSize = AddHSlider
@@ -3076,46 +3133,6 @@ namespace ClassicUO.Game.UI.Gumps
                 startY,
                 80
             );
-
-
-            startX = initialX;
-            startY += text.Height + 2 + 15;
-
-            _rows = AddInputField
-            (
-                rightArea,
-                startX,
-                startY,
-                50,
-                30,
-                ResGumps.Counter_Rows,
-                50,
-                false,
-                true,
-                30
-            );
-
-            _rows.SetText(_currentProfile.CounterBarRows.ToString());
-
-
-            startX += _rows.Width + 5 + 100;
-
-            _columns = AddInputField
-            (
-                rightArea,
-                startX,
-                startY,
-                50,
-                30,
-                ResGumps.Counter_Columns,
-                50,
-                false,
-                true,
-                30
-            );
-
-            _columns.SetText(_currentProfile.CounterBarColumns.ToString());
-
 
             Add(rightArea, PAGE);
         }
@@ -3749,10 +3766,8 @@ namespace ClassicUO.Game.UI.Gumps
 
                 case 9: // counters
                     _enableCounters.IsChecked = false;
-                    _highlightOnUse.IsChecked = false;
+                    _highlightOnChange.IsChecked = false;
                     _enableAbbreviatedAmount.IsChecked = false;
-                    _columns.SetText("1");
-                    _rows.SetText("1");
                     _cellSize.Value = 40;
                     _highlightOnAmount.IsChecked = false;
                     _highlightAmount.SetText("5");
@@ -3956,6 +3971,25 @@ namespace ClassicUO.Game.UI.Gumps
             _currentProfile.SaveJournalToFile = _saveJournalCheckBox.IsChecked;
             _currentProfile.OverheadPartyMessages = _partyMessagesOverhead.IsChecked;
 
+            if (!_maxJournalFilesEnabled.IsChecked)
+            {
+                // if the checkbox is unchecked, ignore the input field and set to -1 (unlimited)
+                _globalProfile.MaxJournalFiles = -1;
+            }
+            else
+            {
+                if (int.TryParse(_maxJournalFiles.Text, out int maxJournalFiles))
+                {
+                    _globalProfile.MaxJournalFiles = maxJournalFiles;
+                }
+                else
+                {
+                    _globalProfile.MaxJournalFiles = -1;
+                }
+            }
+
+            _globalProfile.JournalFileWithSerial = _journalFileWithSerial.IsChecked;
+
             // video
             _currentProfile.EnableDeathScreen = _enableDeathScreen.IsChecked;
             _currentProfile.EnableBlackWhiteEffect = _enableBlackWhiteEffect.IsChecked;
@@ -4142,23 +4176,9 @@ namespace ClassicUO.Game.UI.Gumps
             _currentProfile.CounterBarEnabled = _enableCounters.IsChecked;
             _currentProfile.CounterBarCellSize = _cellSize.Value;
 
-            if (!int.TryParse(_rows.Text, out int v))
-            {
-                v = 1;
-                _rows.SetText("1");
-            }
+            _currentProfile.CounterBarHighlightOnChange = _highlightOnChange.IsChecked;
 
-            _currentProfile.CounterBarRows = v;
-
-            if (!int.TryParse(_columns.Text, out v))
-            {
-                v = 1;
-                _columns.SetText("1");
-            }
-            _currentProfile.CounterBarColumns = v;
-            _currentProfile.CounterBarHighlightOnUse = _highlightOnUse.IsChecked;
-
-            if (!int.TryParse(_highlightAmount.Text, out v))
+            if (!int.TryParse(_highlightAmount.Text, out int v))
             {
                 v = 5;
                 _highlightAmount.SetText("5");
@@ -4176,9 +4196,6 @@ namespace ClassicUO.Game.UI.Gumps
 
             CounterBarGump counterGump = UIManager.GetGump<CounterBarGump>();
 
-            counterGump?.SetLayout(_currentProfile.CounterBarCellSize, _currentProfile.CounterBarRows, _currentProfile.CounterBarColumns);
-
-
             if (before != _currentProfile.CounterBarEnabled)
             {
                 if (counterGump == null)
@@ -4192,9 +4209,7 @@ namespace ClassicUO.Game.UI.Gumps
                                 World,
                                 200,
                                 200,
-                                _currentProfile.CounterBarCellSize,
-                                _currentProfile.CounterBarRows,
-                                _currentProfile.CounterBarColumns
+                                _currentProfile.CounterBarCellSize
                             )
                         );
                     }
