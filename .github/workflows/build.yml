@@ -196,7 +196,7 @@ jobs:
           fi
           app="${apps[0]}"
           executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")
-          xcrun lipo -verify_arch arm64 "$app/$executable"
+          xcrun lipo "$app/$executable" -verify_arch arm64
 
           mkdir -p "$RUNNER_TEMP/ipa/Payload" final/iOS
           ditto "$app" "$RUNNER_TEMP/ipa/Payload/$(basename "$app")"
