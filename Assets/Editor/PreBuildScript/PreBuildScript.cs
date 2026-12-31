@@ -45,7 +45,7 @@ public class PreBuildScript : IPreprocessBuildWithReport
 
         Debug.Log($"Version Number: {fullVersionNumber}");
 
-        PlayerSettings.bundleVersion = fullVersionNumber;
+        PlayerSettings.bundleVersion = platform == BuildTarget.iOS ? baseVersionNumber : fullVersionNumber;
         PlayerSettings.Android.bundleVersionCode = int.Parse(buildNumber);
         PlayerSettings.iOS.buildNumber = buildNumber;
 
