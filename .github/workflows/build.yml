@@ -13,6 +13,8 @@ permissions:
   contents: write
 
 env:
+  APP_NAME: MandoUO
+  BUILD_ENV: Staging
   BLEEDING_EDGE_TAG: "MandoUO-BleedingEdge"
   NOTES_MAX_LENGTH: 1500
 
@@ -21,8 +23,11 @@ jobs:
     name: Get version number
     runs-on: ubuntu-latest
     outputs: 
+      appName: ${{ steps.version.outputs.appName }}
+      buildEnvironment: ${{ steps.version.outputs.buildEnvironment }}
       baseVersionNumber: ${{ steps.version.outputs.baseVersionNumber }}
       fullVersionNumber: ${{ steps.version.outputs.fullVersionNumber }}
+      buildNumber: ${{ steps.version.outputs.buildNumber }}
       unityVersionHash: ${{ steps.version.outputs.unityVersionHash }}
     steps:
       - uses: actions/checkout@v4
@@ -34,221 +39,50 @@ jobs:
         id: version
         run: |
           version=$(cat Assets/Scripts/VersionNumber.txt | tr -d '\n')
+          echo "appName=$APP_NAME" >> "$GITHUB_OUTPUT"
+          echo "buildEnvironment=$BUILD_ENV" >> "$GITHUB_OUTPUT"
           echo "baseVersionNumber=$version" >> $GITHUB_OUTPUT
+          echo "buildNumber=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
           echo "fullVersionNumber=${version}+${{ github.run_number }}" >> $GITHUB_OUTPUT
           echo "unityVersionHash=${{ hashFiles('ProjectSettings/ProjectVersion.txt') }}" >> "$GITHUB_OUTPUT"
-  buildForAllSupportedPlatforms:
-    name: Build for ${{ matrix.targetPlatform }}
+  buildAndroid:
+    name: Build for Android
     needs: getVersionNumber
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        targetPlatform:
-          #- StandaloneOSX # Build a macOS standalone (Intel 64-bit).
-          #- StandaloneWindows # Build a Windows standalone.
-          #- StandaloneWindows64 # Build a Windows 64-bit standalone.
-          #- StandaloneLinux64 # Build a Linux 64-bit standalone.
-          - iOS # Build an iOS Xcode project.
-          - Android # Build an Android .apk standalone app.
-          #- WebGL # WebGL.
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          lfs: true
-          fetch-tags: true
-      - uses: actions/cache@v5
-        with:
-          path: ${{ github.workspace }}/Library
-          # GitHub caches are immutable, so a commit-specific key allows the updated
-          # Library to be saved after each successful build. Reruns of the same commit
-          # restore their existing cache.
-          # For a new commit, restore the latest compatible cache for the same platform
-          # and Unity version, then let Unity rebuild only what it determines is necessary.
-          # Upgrading Unity changes the version hash and starts a fresh cache.
-          key: Library-MandoUO-${{ matrix.targetPlatform }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt') }}-${{ github.sha }}
-          restore-keys: |
-            Library-MandoUO-${{ matrix.targetPlatform }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt') }}-
-      - name: Check disk space before cleanup
-        id: disk_space
-        shell: bash
-        run: |
-          df -h
-          # Check the workspace filesystem after restoring the Library cache.
-          # Only run cleanup if less than 50 GiB is available.
-          available_kib=$(df -Pk "$GITHUB_WORKSPACE" | awk 'NR == 2 { print $4 }')
-          if [[ ! "$available_kib" =~ ^[0-9]+$ ]] || (( available_kib < 50 * 1024 * 1024 )); then
-            echo "cleanup_needed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "cleanup_needed=false" >> "$GITHUB_OUTPUT"
-          fi
-      - if: steps.disk_space.outputs.cleanup_needed == 'true'
-        uses: jlumbroso/free-disk-space@v1.3.1
-      # this takes ~1 minute
-      # - name: Check disk space before cleanup
-      #   run: df -h
-      # - if: matrix.targetPlatform == 'Android'
-      #   name: Fast manual cleanup
-      #   run: |
-      #       sudo rm -rf /usr/local/lib/android       # ~9GB
-      #       sudo rm -rf /opt/ghc                     # ~6GB
-      #       sudo swapoff -a
-      #       sudo rm -rf /mnt/swapfile                # ~4GB
-      #       sudo rm -rf /usr/share/swift             # ~3-4GB
-      - name: Check disk space before build
-        run: df -h
-      # test step for generating a dummy apk for testing build integrations without having to wait for longer Unity build
-      # - name: Generate fake APK
-      #   if: matrix.targetPlatform == 'Android'
-      #   run: |
-      #     echo "Creating fake APK for ${{ matrix.targetPlatform }} build"
-      #     mkdir -p build/${{ matrix.targetPlatform }}
-      #     # write a tiny placeholder file named Android.apk
-      #     echo "FAKE APK CONTENT" > build/${{ matrix.targetPlatform }}/Android.apk
-      - uses: game-ci/unity-builder@v4
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-          BUILD_ENV: Staging
-          GITHUB_BUILD_NUMBER: ${{ github.run_number }}
-        with:
-          dockerWorkspacePath: /github/workspace
-          targetPlatform: ${{ matrix.targetPlatform }}
-          customParameters: >
-            -BUILD_ENV ${{ env.BUILD_ENV }}
-            -GITHUB_BUILD_NUMBER ${{ env.GITHUB_BUILD_NUMBER }}
-          androidKeystoreName: user.keystore # This file won't exist, but this property needs to exist
-          androidKeystoreBase64: ${{ secrets.ANDROID_STAGING_KEYSTORE_BASE64 }}
-          androidKeystorePass:  ${{ secrets.ANDROID_STAGING_KEYSTORE_PASS }}
-          androidKeyaliasName:  ${{ secrets.ANDROID_STAGING_KEYALIAS_NAME }}
-          androidKeyaliasPass:  ${{ secrets.ANDROID_STAGING_KEYALIAS_PASS }}
-      - name: Check disk space after build
-        if: always()
-        run: df -h
-      - name: Rename output APK
-        if: matrix.targetPlatform == 'Android'
-        run: |
-          mkdir -p final/${{ matrix.targetPlatform }} # have to copy renamed APK due to permission issues - can't just rename'
-          cp build/${{ matrix.targetPlatform }}/Android.apk final/${{ matrix.targetPlatform }}/MandoUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}.apk
-      - name: Upload Android artifact
-        if: matrix.targetPlatform == 'Android'
-        uses: actions/upload-artifact@v4
-        with:
-          name: Build-${{ matrix.targetPlatform }}-MandoUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}
-          path: final/${{ matrix.targetPlatform }}
-      - name: Package iOS Xcode project
-        if: matrix.targetPlatform == 'iOS'
-        run: |
-          # Preserve executable permissions and symlinks when transferring to macOS.
-          tar -czf "$RUNNER_TEMP/MandoUO-iOS-xcode.tar.gz" -C build/iOS .
-      - name: Upload iOS Xcode project
-        if: matrix.targetPlatform == 'iOS'
-        uses: actions/upload-artifact@v4
-        with:
-          name: Xcode-iOS-MandoUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}
-          path: ${{ runner.temp }}/MandoUO-iOS-xcode.tar.gz
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 1
-      - name: Upload non-Android/iOS artifact
-        if: matrix.targetPlatform != 'Android' && matrix.targetPlatform != 'iOS'
-        uses: actions/upload-artifact@v4
-        with:
-          name: Build-${{ matrix.targetPlatform }}-MandoUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}
-          path: build/${{ matrix.targetPlatform }}
+    uses: ./.github/workflows/unityBuild.yml
+    with:
+      targetPlatform: Android
+      appName: ${{ needs.getVersionNumber.outputs.appName }}
+      buildEnvironment: ${{ needs.getVersionNumber.outputs.buildEnvironment }}
+      buildNumber: ${{ needs.getVersionNumber.outputs.buildNumber }}
+      fullVersionNumber: ${{ needs.getVersionNumber.outputs.fullVersionNumber }}
+    secrets: inherit
+  buildiOS:
+    name: Build for iOS
+    needs: getVersionNumber
+    uses: ./.github/workflows/unityBuild.yml
+    with:
+      targetPlatform: iOS
+      appName: ${{ needs.getVersionNumber.outputs.appName }}
+      buildEnvironment: ${{ needs.getVersionNumber.outputs.buildEnvironment }}
+      buildNumber: ${{ needs.getVersionNumber.outputs.buildNumber }}
+      fullVersionNumber: ${{ needs.getVersionNumber.outputs.fullVersionNumber }}
+    secrets: inherit
   buildiOSIPA:
     name: Compile iOS IPA (macOS)
     needs:
       - getVersionNumber
-      - buildForAllSupportedPlatforms
-    runs-on: macos-15-intel
-    steps:
-      - name: Download iOS Xcode project
-        uses: actions/download-artifact@v4
-        with:
-          name: Xcode-iOS-MandoUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}
-          path: ${{ runner.temp }}/unity-ios
-      - name: Extract Xcode project
-        run: |
-          mkdir -p build/iOS
-          tar -xzf "$RUNNER_TEMP/unity-ios/MandoUO-iOS-xcode.tar.gz" -C build/iOS
-      - name: Check Xcode and iOS SDK
-        id: xcode
-        shell: bash
-        run: |
-          xcode_version=$(xcodebuild -version)
-          sdk_version=$(xcrun --sdk iphoneos --show-sdk-version)
-          sdk_build=$(xcrun --sdk iphoneos --show-sdk-build-version)
-          printf '%s\n' "$xcode_version" "iOS SDK: $sdk_version ($sdk_build)"
-          toolchain_hash=$(printf '%s\n' "$xcode_version" "$sdk_version" "$sdk_build" | shasum -a 256 | awk '{print $1}')
-          echo "toolchainHash=$toolchain_hash" >> "$GITHUB_OUTPUT"
-      - name: Cache iOS IL2CPP intermediates
-        uses: actions/cache@v5
-        with:
-          # Unity temporarily symlinks Il2CppTempDirArtifacts to this directory
-          # and removes the symlink after compiling. Cache the actual Bee artifacts.
-          path: ${{ runner.temp }}/MandoUO-iOS/Build/Intermediates.noindex/Unity-iPhone.build/Release-iphoneos/artifacts/arm64
-          # Save a new cache per commit; restore only a compatible Unity/toolchain cache.
-          key: iOS-IL2CPP-MandoUO-${{ runner.os }}-${{ runner.arch }}-Release-arm64-${{ needs.getVersionNumber.outputs.unityVersionHash }}-${{ steps.xcode.outputs.toolchainHash }}-${{ github.sha }}
-          restore-keys: |
-            iOS-IL2CPP-MandoUO-${{ runner.os }}-${{ runner.arch }}-Release-arm64-${{ needs.getVersionNumber.outputs.unityVersionHash }}-${{ steps.xcode.outputs.toolchainHash }}-
-      - name: Compile unsigned iOS application
-        run: |
-          xcodebuild \
-            -project build/iOS/iOS/Unity-iPhone.xcodeproj \
-            -scheme Unity-iPhone \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -derivedDataPath "$RUNNER_TEMP/MandoUO-iOS" \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            build
-      - name: Check iOS compilation cache sizes
-        if: always()
-        run: |
-          for cache_dir in \
-            "$RUNNER_TEMP/MandoUO-iOS/Build/Intermediates.noindex/Unity-iPhone.build/Release-iphoneos/artifacts/arm64" \
-            "$HOME/Library/Unity/cache/bee"; do
-            if [[ -d "$cache_dir" ]]; then
-              du -sh "$cache_dir"
-            else
-              echo "Cache directory not found: $cache_dir"
-            fi
-          done
-      - name: Package unsigned IPA
-        env:
-          FULL_VERSION: ${{ needs.getVersionNumber.outputs.fullVersionNumber }}
-        run: |
-          apps=("$RUNNER_TEMP/MandoUO-iOS/Build/Products/Release-iphoneos/"*.app)
-          if [[ ${#apps[@]} -ne 1 || ! -d "${apps[0]}" ]]; then
-            echo "::error::Expected exactly one compiled iOS application."
-            exit 1
-          fi
-          app="${apps[0]}"
-          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")
-          xcrun lipo "$app/$executable" -verify_arch arm64
-
-          mkdir -p "$RUNNER_TEMP/ipa/Payload" final/iOS
-          ditto "$app" "$RUNNER_TEMP/ipa/Payload/$(basename "$app")"
-          ditto -c -k --keepParent "$RUNNER_TEMP/ipa/Payload" "final/iOS/MandoUO-$FULL_VERSION-unsigned.ipa"
-          unzip -tq "final/iOS/MandoUO-$FULL_VERSION-unsigned.ipa"
-      - name: Upload iOS IPA artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Build-iOS-MandoUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}-unsigned
-          path: final/iOS/*.ipa
-          if-no-files-found: error
-          compression-level: 0
+      - buildiOS
+    uses: ./.github/workflows/xcodeBuild.yml
+    with:
+      appName: ${{ needs.getVersionNumber.outputs.appName }}
+      fullVersionNumber: ${{ needs.getVersionNumber.outputs.fullVersionNumber }}
+      unityVersionHash: ${{ needs.getVersionNumber.outputs.unityVersionHash }}
   release:
     name: Release
     runs-on: ubuntu-latest
     needs: 
       - getVersionNumber
-      - buildForAllSupportedPlatforms
+      - buildAndroid
       - buildiOSIPA
     if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
     steps:

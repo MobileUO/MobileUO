@@ -1,0 +1,144 @@
+name: Unity Build
+
+on:
+  workflow_call:
+    inputs:
+      targetPlatform:
+        type: string
+        required: true
+      appName:
+        type: string
+        required: true
+      buildEnvironment:
+        type: string
+        required: true
+      buildNumber:
+        type: string
+        required: true
+      fullVersionNumber:
+        type: string
+        required: true
+      androidExportType:
+        type: string
+        default: androidPackage
+      includeAndroidExportTypeInNames:
+        type: boolean
+        default: false
+      androidVersionCode:
+        type: string
+        default: ''
+
+jobs:
+  build:
+    name: Unity
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_EXTENSION: ${{ inputs.androidExportType == 'androidAppBundle' && 'aab' || 'apk' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          lfs: true
+          fetch-tags: true
+      - uses: actions/cache@v5
+        with:
+          path: ${{ github.workspace }}/Library
+          # GitHub caches are immutable, so a commit-specific key allows the updated
+          # Library to be saved after each successful build. Reruns of the same commit
+          # restore their existing cache.
+          # For a new commit, restore the latest compatible cache for the same platform, export type (when applicable),
+          # and Unity version, then let Unity rebuild only what it determines is necessary.
+          # Upgrading Unity changes the version hash and starts a fresh cache.
+          key: Library-${{ inputs.appName }}-${{ inputs.targetPlatform }}${{ inputs.targetPlatform == 'Android' && inputs.includeAndroidExportTypeInNames && format('-{0}', inputs.androidExportType) || '' }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt') }}-${{ github.sha }}
+          restore-keys: |
+            Library-${{ inputs.appName }}-${{ inputs.targetPlatform }}${{ inputs.targetPlatform == 'Android' && inputs.includeAndroidExportTypeInNames && format('-{0}', inputs.androidExportType) || '' }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt') }}-
+      - name: Check disk space before cleanup
+        id: disk_space
+        shell: bash
+        run: |
+          df -h
+          # Check the workspace filesystem after restoring the Library cache.
+          # Only run cleanup if less than 50 GiB is available.
+          available_kib=$(df -Pk "$GITHUB_WORKSPACE" | awk 'NR == 2 { print $4 }')
+          if [[ ! "$available_kib" =~ ^[0-9]+$ ]] || (( available_kib < 50 * 1024 * 1024 )); then
+            echo "cleanup_needed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "cleanup_needed=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.disk_space.outputs.cleanup_needed == 'true'
+        uses: jlumbroso/free-disk-space@v1.3.1
+      # this takes ~1 minute
+      # - name: Check disk space before cleanup
+      #   run: df -h
+      # - if: inputs.targetPlatform == 'Android'
+      #   name: Fast manual cleanup
+      #   run: |
+      #       sudo rm -rf /usr/local/lib/android       # ~9GB
+      #       sudo rm -rf /opt/ghc                     # ~6GB
+      #       sudo swapoff -a
+      #       sudo rm -rf /mnt/swapfile                # ~4GB
+      #       sudo rm -rf /usr/share/swift             # ~3-4GB
+      - name: Check disk space before build
+        run: df -h
+      # test step for generating a dummy apk for testing build integrations without having to wait for longer Unity build
+      # - name: Generate fake APK
+      #   if: inputs.targetPlatform == 'Android'
+      #   run: |
+      #     echo "Creating fake APK for ${{ inputs.targetPlatform }} build"
+      #     mkdir -p build/${{ inputs.targetPlatform }}
+      #     # write a tiny placeholder file named Android.apk
+      #     echo "FAKE APK CONTENT" > build/${{ inputs.targetPlatform }}/Android.apk
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          BUILD_ENV: ${{ inputs.buildEnvironment }}
+          GITHUB_BUILD_NUMBER: ${{ inputs.buildNumber }}
+        with:
+          dockerWorkspacePath: /github/workspace
+          targetPlatform: ${{ inputs.targetPlatform }}
+          androidExportType: ${{ inputs.androidExportType }}
+          androidVersionCode: ${{ inputs.androidVersionCode }}
+          customParameters: >
+            -BUILD_ENV ${{ env.BUILD_ENV }}
+            -GITHUB_BUILD_NUMBER ${{ env.GITHUB_BUILD_NUMBER }}
+          androidKeystoreName: user.keystore # This file won't exist, but this property needs to exist
+          androidKeystoreBase64: ${{ secrets.ANDROID_STAGING_KEYSTORE_BASE64 }}
+          androidKeystorePass:  ${{ secrets.ANDROID_STAGING_KEYSTORE_PASS }}
+          androidKeyaliasName:  ${{ secrets.ANDROID_STAGING_KEYALIAS_NAME }}
+          androidKeyaliasPass:  ${{ secrets.ANDROID_STAGING_KEYALIAS_PASS }}
+      - name: Check disk space after build
+        if: always()
+        run: df -h
+      - name: Rename Android output
+        if: inputs.targetPlatform == 'Android'
+        run: |
+          mkdir -p final/${{ inputs.targetPlatform }} # have to copy renamed output due to permission issues - can't just rename'
+          cp build/${{ inputs.targetPlatform }}/Android."$ANDROID_EXTENSION" final/${{ inputs.targetPlatform }}/${{ inputs.appName }}-${{ inputs.fullVersionNumber }}."$ANDROID_EXTENSION"
+      - name: Upload Android artifact
+        if: inputs.targetPlatform == 'Android'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Build-${{ inputs.targetPlatform }}${{ inputs.includeAndroidExportTypeInNames && format('-{0}', env.ANDROID_EXTENSION) || '' }}-${{ inputs.appName }}-${{ inputs.fullVersionNumber }}
+          path: final/${{ inputs.targetPlatform }}
+      - name: Package iOS Xcode project
+        if: inputs.targetPlatform == 'iOS'
+        run: |
+          # Preserve executable permissions and symlinks when transferring to macOS.
+          tar -czf "$RUNNER_TEMP/${{ inputs.appName }}-iOS-xcode.tar.gz" -C build/iOS .
+      - name: Upload iOS Xcode project
+        if: inputs.targetPlatform == 'iOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Xcode-iOS-${{ inputs.appName }}-${{ inputs.fullVersionNumber }}
+          path: ${{ runner.temp }}/${{ inputs.appName }}-iOS-xcode.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+      - name: Upload non-Android/iOS artifact
+        if: inputs.targetPlatform != 'Android' && inputs.targetPlatform != 'iOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Build-${{ inputs.targetPlatform }}-${{ inputs.appName }}-${{ inputs.fullVersionNumber }}
+          path: build/${{ inputs.targetPlatform }}

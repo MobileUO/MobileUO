@@ -13,6 +13,8 @@ permissions:
   contents: write
 
 env:
+  APP_NAME: MobileUO
+  BUILD_ENV: Production
   BLEEDING_EDGE_TAG: "MobileUO-BleedingEdge"
   BUILD_NUMBER_OFFSET: 198
   NOTES_MAX_LENGTH: 1500
@@ -22,9 +24,12 @@ jobs:
     name: Get version number
     runs-on: ubuntu-latest
     outputs: 
+      appName: ${{ steps.version.outputs.appName }}
+      buildEnvironment: ${{ steps.version.outputs.buildEnvironment }}
       baseVersionNumber: ${{ steps.version.outputs.baseVersionNumber }}
       fullVersionNumber: ${{ steps.version.outputs.fullVersionNumber }}
       buildNumber: ${{ steps.version.outputs.buildNumber }}
+      unityVersionHash: ${{ steps.version.outputs.unityVersionHash }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,131 +41,61 @@ jobs:
         run: |
           version=$(cat Assets/Scripts/VersionNumber.txt | tr -d '\n')
           buildNumber=$(( ${{ github.run_number }} + ${{ env.BUILD_NUMBER_OFFSET }} ))
+          echo "appName=$APP_NAME" >> "$GITHUB_OUTPUT"
+          echo "buildEnvironment=$BUILD_ENV" >> "$GITHUB_OUTPUT"
           echo "baseVersionNumber=$version" >> $GITHUB_OUTPUT
           echo "buildNumber=$buildNumber" >> $GITHUB_OUTPUT
           echo "fullVersionNumber=${version}+${buildNumber}" >> $GITHUB_OUTPUT
-  buildForAllSupportedPlatforms:
-    name: Build for ${{ matrix.targetPlatform }} (${{ matrix.androidExportType }})
+          echo "unityVersionHash=${{ hashFiles('ProjectSettings/ProjectVersion.txt') }}" >> "$GITHUB_OUTPUT"
+  buildAndroid:
+    name: Build for Android (${{ matrix.androidExportType }})
     needs: getVersionNumber
-    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - targetPlatform: Android
-            androidExportType: androidPackage
-            extension: apk
-          - targetPlatform: Android
-            androidExportType: androidAppBundle
-            extension: aab
-          #- StandaloneOSX # Build a macOS standalone (Intel 64-bit).
-          #- StandaloneWindows # Build a Windows standalone.
-          #- StandaloneWindows64 # Build a Windows 64-bit standalone.
-          #- StandaloneLinux64 # Build a Linux 64-bit standalone.
-          #- iOS # Build an iOS player.
-          #- Android # Build an Android .apk standalone app.
-          #- WebGL # WebGL.
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          lfs: true
-          fetch-tags: true
-      - uses: actions/cache@v5
-        with:
-          path: ${{ github.workspace }}/Library
-          # GitHub caches are immutable, so a commit-specific key allows the updated
-          # Library to be saved after each successful build. Reruns of the same commit
-          # restore their existing cache.
-          # For a new commit, restore the latest compatible cache for the same platform,
-          # export type and Unity version, then let Unity rebuild only what it determines is necessary.
-          # Upgrading Unity changes the version hash and starts a fresh cache.
-          key: Library-MobileUO-${{ matrix.targetPlatform }}-${{ matrix.androidExportType }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt') }}-${{ github.sha }}
-          restore-keys: |
-            Library-MobileUO-${{ matrix.targetPlatform }}-${{ matrix.androidExportType }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt') }}-
-      - name: Check disk space before cleanup
-        id: disk_space
-        shell: bash
-        run: |
-          df -h
-          # Check the workspace filesystem after restoring the Library cache.
-          # Only run cleanup if less than 50 GiB is available.
-          available_kib=$(df -Pk "$GITHUB_WORKSPACE" | awk 'NR == 2 { print $4 }')
-          if [[ ! "$available_kib" =~ ^[0-9]+$ ]] || (( available_kib < 50 * 1024 * 1024 )); then
-            echo "cleanup_needed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "cleanup_needed=false" >> "$GITHUB_OUTPUT"
-          fi
-      - if: matrix.targetPlatform == 'Android' && steps.disk_space.outputs.cleanup_needed == 'true'
-        uses: jlumbroso/free-disk-space@v1.3.1
-      # this takes ~1 minute
-      # - name: Check disk space before cleanup
-      #   run: df -h
-      # - if: matrix.targetPlatform == 'Android'
-      #   name: Fast manual cleanup
-      #   run: |
-      #       sudo rm -rf /usr/local/lib/android       # ~9GB
-      #       sudo rm -rf /opt/ghc                     # ~6GB
-      #       sudo swapoff -a
-      #       sudo rm -rf /mnt/swapfile                # ~4GB
-      #       sudo rm -rf /usr/share/swift             # ~3-4GB
-      - name: Check disk space before build
-        run: df -h
-      # test step for generating a dummy apk for testing build integrations without having to wait for longer Unity build
-      # - name: Generate fake APK
-      #   if: matrix.targetPlatform == 'Android'
-      #   run: |
-      #     echo "Creating fake APK for ${{ matrix.targetPlatform }} build"
-      #     mkdir -p build/${{ matrix.targetPlatform }}
-      #     # write a tiny placeholder file named Android.apk
-      #     echo "FAKE APK CONTENT" > build/${{ matrix.targetPlatform }}/Android.apk
-      - uses: game-ci/unity-builder@v4
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-          BUILD_ENV: Production
-          GITHUB_BUILD_NUMBER: ${{ needs.getVersionNumber.outputs.buildNumber }}
-        with:
-          dockerWorkspacePath: /github/workspace
-          targetPlatform: ${{ matrix.targetPlatform }}
-          androidExportType: ${{ matrix.androidExportType }}
-          androidVersionCode: ${{ needs.getVersionNumber.outputs.buildNumber }}
-          customParameters: >
-            -BUILD_ENV ${{ env.BUILD_ENV }}
-            -GITHUB_BUILD_NUMBER ${{ env.GITHUB_BUILD_NUMBER }}
-          androidKeystoreName: user.keystore # This file won't exist, but this property needs to exist
-          androidKeystoreBase64: ${{ secrets.ANDROID_STAGING_KEYSTORE_BASE64 }}
-          androidKeystorePass:  ${{ secrets.ANDROID_STAGING_KEYSTORE_PASS }}
-          androidKeyaliasName:  ${{ secrets.ANDROID_STAGING_KEYALIAS_NAME }}
-          androidKeyaliasPass:  ${{ secrets.ANDROID_STAGING_KEYALIAS_PASS }}
-      - name: Check disk space after build
-        if: always()
-        run: df -h
-      - name: Rename Android output
-        if: matrix.targetPlatform == 'Android'
-        run: |
-          mkdir -p final/${{ matrix.targetPlatform }} # have to copy renamed APK due to permission issues - can't just rename'
-          cp build/${{ matrix.targetPlatform }}/Android.${{ matrix.extension }} final/${{ matrix.targetPlatform }}/MobileUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}.${{ matrix.extension }}
-      - name: Upload Android artifact
-        if: matrix.targetPlatform == 'Android'
-        uses: actions/upload-artifact@v4
-        with:
-          name: Build-${{ matrix.targetPlatform }}-${{ matrix.extension }}-MobileUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}
-          path: final/${{ matrix.targetPlatform }}
-      - name: Upload non-Android artifact
-        if: matrix.targetPlatform != 'Android'
-        uses: actions/upload-artifact@v4
-        with:
-          name: Build-${{ matrix.targetPlatform }}-MobileUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}
-          path: build/${{ matrix.targetPlatform }}
+        androidExportType:
+          - androidPackage
+          - androidAppBundle
+    uses: ./.github/workflows/unityBuild.yml
+    with:
+      targetPlatform: Android
+      appName: ${{ needs.getVersionNumber.outputs.appName }}
+      buildEnvironment: ${{ needs.getVersionNumber.outputs.buildEnvironment }}
+      buildNumber: ${{ needs.getVersionNumber.outputs.buildNumber }}
+      fullVersionNumber: ${{ needs.getVersionNumber.outputs.fullVersionNumber }}
+      androidExportType: ${{ matrix.androidExportType }}
+      includeAndroidExportTypeInNames: true
+      androidVersionCode: ${{ needs.getVersionNumber.outputs.buildNumber }}
+    secrets: inherit
+  buildiOS:
+    name: Build for iOS
+    needs: getVersionNumber
+    uses: ./.github/workflows/unityBuild.yml
+    with:
+      targetPlatform: iOS
+      appName: ${{ needs.getVersionNumber.outputs.appName }}
+      buildEnvironment: ${{ needs.getVersionNumber.outputs.buildEnvironment }}
+      buildNumber: ${{ needs.getVersionNumber.outputs.buildNumber }}
+      fullVersionNumber: ${{ needs.getVersionNumber.outputs.fullVersionNumber }}
+    secrets: inherit
+  buildiOSIPA:
+    name: Compile iOS IPA (macOS)
+    needs:
+      - getVersionNumber
+      - buildiOS
+    uses: ./.github/workflows/xcodeBuild.yml
+    with:
+      appName: ${{ needs.getVersionNumber.outputs.appName }}
+      fullVersionNumber: ${{ needs.getVersionNumber.outputs.fullVersionNumber }}
+      unityVersionHash: ${{ needs.getVersionNumber.outputs.unityVersionHash }}
   release:
     name: Release
     runs-on: ubuntu-latest
     needs: 
       - getVersionNumber
-      - buildForAllSupportedPlatforms
-    if: github.event_name == 'push'
+      - buildAndroid
+      - buildiOSIPA
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -171,6 +106,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: artifacts
+          pattern: Build-*
       - name: Get last BleedingEdge commit
         id: bleed_base
         run: |
