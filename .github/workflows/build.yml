@@ -19,6 +19,7 @@ jobs:
     outputs: 
       baseVersionNumber: ${{ steps.version.outputs.baseVersionNumber }}
       fullVersionNumber: ${{ steps.version.outputs.fullVersionNumber }}
+      unityVersionHash: ${{ steps.version.outputs.unityVersionHash }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,6 +32,7 @@ jobs:
           version=$(cat Assets/Scripts/VersionNumber.txt | tr -d '\n')
           echo "baseVersionNumber=$version" >> $GITHUB_OUTPUT
           echo "fullVersionNumber=${version}+${{ github.run_number }}" >> $GITHUB_OUTPUT
+          echo "unityVersionHash=${{ hashFiles('ProjectSettings/ProjectVersion.txt') }}" >> "$GITHUB_OUTPUT"
   buildForAllSupportedPlatforms:
     name: Build for ${{ matrix.targetPlatform }}
     needs: getVersionNumber
@@ -169,9 +171,25 @@ jobs:
           mkdir -p build/iOS
           tar -xzf "$RUNNER_TEMP/unity-ios/MandoUO-iOS-xcode.tar.gz" -C build/iOS
       - name: Check Xcode and iOS SDK
+        id: xcode
+        shell: bash
         run: |
-          xcodebuild -version
-          xcrun --sdk iphoneos --show-sdk-version
+          xcode_version=$(xcodebuild -version)
+          sdk_version=$(xcrun --sdk iphoneos --show-sdk-version)
+          sdk_build=$(xcrun --sdk iphoneos --show-sdk-build-version)
+          printf '%s\n' "$xcode_version" "iOS SDK: $sdk_version ($sdk_build)"
+          toolchain_hash=$(printf '%s\n' "$xcode_version" "$sdk_version" "$sdk_build" | shasum -a 256 | awk '{print $1}')
+          echo "toolchainHash=$toolchain_hash" >> "$GITHUB_OUTPUT"
+      - name: Cache iOS IL2CPP intermediates
+        uses: actions/cache@v5
+        with:
+          # Unity temporarily symlinks Il2CppTempDirArtifacts to this directory
+          # and removes the symlink after compiling. Cache the actual Bee artifacts.
+          path: ${{ runner.temp }}/MandoUO-iOS/Build/Intermediates.noindex/Unity-iPhone.build/Release-iphoneos/artifacts/arm64
+          # Save a new cache per commit; restore only a compatible Unity/toolchain cache.
+          key: iOS-IL2CPP-MandoUO-${{ runner.os }}-${{ runner.arch }}-Release-arm64-${{ needs.getVersionNumber.outputs.unityVersionHash }}-${{ steps.xcode.outputs.toolchainHash }}-${{ github.sha }}
+          restore-keys: |
+            iOS-IL2CPP-MandoUO-${{ runner.os }}-${{ runner.arch }}-Release-arm64-${{ needs.getVersionNumber.outputs.unityVersionHash }}-${{ steps.xcode.outputs.toolchainHash }}-
       - name: Compile unsigned iOS application
         run: |
           xcodebuild \
@@ -185,6 +203,18 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             build
+      - name: Check iOS compilation cache sizes
+        if: always()
+        run: |
+          for cache_dir in \
+            "$RUNNER_TEMP/MandoUO-iOS/Build/Intermediates.noindex/Unity-iPhone.build/Release-iphoneos/artifacts/arm64" \
+            "$HOME/Library/Unity/cache/bee"; do
+            if [[ -d "$cache_dir" ]]; then
+              du -sh "$cache_dir"
+            else
+              echo "Cache directory not found: $cache_dir"
+            fi
+          done
       - name: Package unsigned IPA
         env:
           FULL_VERSION: ${{ needs.getVersionNumber.outputs.fullVersionNumber }}
