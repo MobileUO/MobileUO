@@ -23,6 +23,7 @@ jobs:
     outputs: 
       baseVersionNumber: ${{ steps.version.outputs.baseVersionNumber }}
       fullVersionNumber: ${{ steps.version.outputs.fullVersionNumber }}
+      unityVersionHash: ${{ steps.version.outputs.unityVersionHash }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,6 +36,7 @@ jobs:
           version=$(cat Assets/Scripts/VersionNumber.txt | tr -d '\n')
           echo "baseVersionNumber=$version" >> $GITHUB_OUTPUT
           echo "fullVersionNumber=${version}+${{ github.run_number }}" >> $GITHUB_OUTPUT
+          echo "unityVersionHash=${{ hashFiles('ProjectSettings/ProjectVersion.txt') }}" >> "$GITHUB_OUTPUT"
   buildForAllSupportedPlatforms:
     name: Build for ${{ matrix.targetPlatform }}
     needs: getVersionNumber
@@ -47,7 +49,7 @@ jobs:
           #- StandaloneWindows # Build a Windows standalone.
           #- StandaloneWindows64 # Build a Windows 64-bit standalone.
           #- StandaloneLinux64 # Build a Linux 64-bit standalone.
-          #- iOS # Build an iOS player.
+          - iOS # Build an iOS Xcode project.
           - Android # Build an Android .apk standalone app.
           #- WebGL # WebGL.
     steps:
@@ -81,7 +83,7 @@ jobs:
           else
             echo "cleanup_needed=false" >> "$GITHUB_OUTPUT"
           fi
-      - if: matrix.targetPlatform == 'Android' && steps.disk_space.outputs.cleanup_needed == 'true'
+      - if: steps.disk_space.outputs.cleanup_needed == 'true'
         uses: jlumbroso/free-disk-space@v1.3.1
       # this takes ~1 minute
       # - name: Check disk space before cleanup
@@ -136,19 +138,119 @@ jobs:
         with:
           name: Build-${{ matrix.targetPlatform }}-MandoUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}
           path: final/${{ matrix.targetPlatform }}
-      - name: Upload non-Android artifact
-        if: matrix.targetPlatform != 'Android'
+      - name: Package iOS Xcode project
+        if: matrix.targetPlatform == 'iOS'
+        run: |
+          # Preserve executable permissions and symlinks when transferring to macOS.
+          tar -czf "$RUNNER_TEMP/MandoUO-iOS-xcode.tar.gz" -C build/iOS .
+      - name: Upload iOS Xcode project
+        if: matrix.targetPlatform == 'iOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Xcode-iOS-MandoUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}
+          path: ${{ runner.temp }}/MandoUO-iOS-xcode.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+      - name: Upload non-Android/iOS artifact
+        if: matrix.targetPlatform != 'Android' && matrix.targetPlatform != 'iOS'
         uses: actions/upload-artifact@v4
         with:
           name: Build-${{ matrix.targetPlatform }}-MandoUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}
           path: build/${{ matrix.targetPlatform }}
+  buildiOSIPA:
+    name: Compile iOS IPA (macOS)
+    needs:
+      - getVersionNumber
+      - buildForAllSupportedPlatforms
+    runs-on: macos-15
+    steps:
+      - name: Download iOS Xcode project
+        uses: actions/download-artifact@v4
+        with:
+          name: Xcode-iOS-MandoUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}
+          path: ${{ runner.temp }}/unity-ios
+      - name: Extract Xcode project
+        run: |
+          mkdir -p build/iOS
+          tar -xzf "$RUNNER_TEMP/unity-ios/MandoUO-iOS-xcode.tar.gz" -C build/iOS
+      - name: Check Xcode and iOS SDK
+        id: xcode
+        shell: bash
+        run: |
+          xcode_version=$(xcodebuild -version)
+          sdk_version=$(xcrun --sdk iphoneos --show-sdk-version)
+          sdk_build=$(xcrun --sdk iphoneos --show-sdk-build-version)
+          printf '%s\n' "$xcode_version" "iOS SDK: $sdk_version ($sdk_build)"
+          toolchain_hash=$(printf '%s\n' "$xcode_version" "$sdk_version" "$sdk_build" | shasum -a 256 | awk '{print $1}')
+          echo "toolchainHash=$toolchain_hash" >> "$GITHUB_OUTPUT"
+      - name: Cache iOS IL2CPP intermediates
+        uses: actions/cache@v5
+        with:
+          # Unity temporarily symlinks Il2CppTempDirArtifacts to this directory
+          # and removes the symlink after compiling. Cache the actual Bee artifacts.
+          path: ${{ runner.temp }}/MandoUO-iOS/Build/Intermediates.noindex/Unity-iPhone.build/Release-iphoneos/artifacts/arm64
+          # Save a new cache per commit; restore only a compatible Unity/toolchain cache.
+          key: iOS-IL2CPP-MandoUO-${{ runner.os }}-${{ runner.arch }}-Release-arm64-${{ needs.getVersionNumber.outputs.unityVersionHash }}-${{ steps.xcode.outputs.toolchainHash }}-${{ github.sha }}
+          restore-keys: |
+            iOS-IL2CPP-MandoUO-${{ runner.os }}-${{ runner.arch }}-Release-arm64-${{ needs.getVersionNumber.outputs.unityVersionHash }}-${{ steps.xcode.outputs.toolchainHash }}-
+      - name: Compile unsigned iOS application
+        run: |
+          xcodebuild \
+            -project build/iOS/iOS/Unity-iPhone.xcodeproj \
+            -scheme Unity-iPhone \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/MandoUO-iOS" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+      - name: Check iOS compilation cache sizes
+        if: always()
+        run: |
+          for cache_dir in \
+            "$RUNNER_TEMP/MandoUO-iOS/Build/Intermediates.noindex/Unity-iPhone.build/Release-iphoneos/artifacts/arm64" \
+            "$HOME/Library/Unity/cache/bee"; do
+            if [[ -d "$cache_dir" ]]; then
+              du -sh "$cache_dir"
+            else
+              echo "Cache directory not found: $cache_dir"
+            fi
+          done
+      - name: Package unsigned IPA
+        env:
+          FULL_VERSION: ${{ needs.getVersionNumber.outputs.fullVersionNumber }}
+        run: |
+          apps=("$RUNNER_TEMP/MandoUO-iOS/Build/Products/Release-iphoneos/"*.app)
+          if [[ ${#apps[@]} -ne 1 || ! -d "${apps[0]}" ]]; then
+            echo "::error::Expected exactly one compiled iOS application."
+            exit 1
+          fi
+          app="${apps[0]}"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")
+          xcrun lipo "$app/$executable" -verify_arch arm64
+
+          mkdir -p "$RUNNER_TEMP/ipa/Payload" final/iOS
+          ditto "$app" "$RUNNER_TEMP/ipa/Payload/$(basename "$app")"
+          ditto -c -k --keepParent "$RUNNER_TEMP/ipa/Payload" "final/iOS/MandoUO-$FULL_VERSION-unsigned.ipa"
+          unzip -tq "final/iOS/MandoUO-$FULL_VERSION-unsigned.ipa"
+      - name: Upload iOS IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Build-iOS-MandoUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}-unsigned
+          path: final/iOS/*.ipa
+          if-no-files-found: error
+          compression-level: 0
   release:
     name: Release
     runs-on: ubuntu-latest
     needs: 
       - getVersionNumber
       - buildForAllSupportedPlatforms
-    if: github.event_name == 'push'
+      - buildiOSIPA
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -159,6 +261,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: artifacts
+          pattern: Build-*
       - name: Get last BleedingEdge commit
         id: bleed_base
         run: |
