@@ -40,19 +40,25 @@ jobs:
           echo "buildNumber=$buildNumber" >> $GITHUB_OUTPUT
           echo "fullVersionNumber=${version}+${buildNumber}" >> $GITHUB_OUTPUT
   buildForAllSupportedPlatforms:
-    name: Build for ${{ matrix.targetPlatform }}
+    name: Build for ${{ matrix.targetPlatform }} (${{ matrix.androidExportType }})
     needs: getVersionNumber
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        targetPlatform:
+        include:
+          - targetPlatform: Android
+            androidExportType: androidPackage
+            extension: apk
+          - targetPlatform: Android
+            androidExportType: androidAppBundle
+            extension: aab
           #- StandaloneOSX # Build a macOS standalone (Intel 64-bit).
           #- StandaloneWindows # Build a Windows standalone.
           #- StandaloneWindows64 # Build a Windows 64-bit standalone.
           #- StandaloneLinux64 # Build a Linux 64-bit standalone.
           #- iOS # Build an iOS player.
-          - Android # Build an Android .apk standalone app.
+          #- Android # Build an Android .apk standalone app.
           #- WebGL # WebGL.
     steps:
       - uses: actions/checkout@v4
@@ -60,17 +66,32 @@ jobs:
           fetch-depth: 0
           lfs: true
           fetch-tags: true
-      - uses: actions/cache@v3
+      - uses: actions/cache@v5
         with:
           path: ${{ github.workspace }}/Library
-          key: Library-${{ matrix.targetPlatform }}
-          # We don't want this as it cache busts too often:
-          #-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          # GitHub caches are immutable, so a commit-specific key allows the updated
+          # Library to be saved after each successful build. Reruns of the same commit
+          # restore their existing cache.
+          # For a new commit, restore the latest compatible cache for the same platform,
+          # export type and Unity version, then let Unity rebuild only what it determines is necessary.
+          # Upgrading Unity changes the version hash and starts a fresh cache.
+          key: Library-MobileUO-${{ matrix.targetPlatform }}-${{ matrix.androidExportType }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt') }}-${{ github.sha }}
           restore-keys: |
-                Library-${{ matrix.targetPlatform }}-
-                Library-
-      # this takes ~3 minutes
-      - if: matrix.targetPlatform == 'Android'
+            Library-MobileUO-${{ matrix.targetPlatform }}-${{ matrix.androidExportType }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt') }}-
+      - name: Check disk space before cleanup
+        id: disk_space
+        shell: bash
+        run: |
+          df -h
+          # Check the workspace filesystem after restoring the Library cache.
+          # Only run cleanup if less than 50 GiB is available.
+          available_kib=$(df -Pk "$GITHUB_WORKSPACE" | awk 'NR == 2 { print $4 }')
+          if [[ ! "$available_kib" =~ ^[0-9]+$ ]] || (( available_kib < 50 * 1024 * 1024 )); then
+            echo "cleanup_needed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "cleanup_needed=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: matrix.targetPlatform == 'Android' && steps.disk_space.outputs.cleanup_needed == 'true'
         uses: jlumbroso/free-disk-space@v1.3.1
       # this takes ~1 minute
       # - name: Check disk space before cleanup
@@ -83,7 +104,7 @@ jobs:
       #       sudo swapoff -a
       #       sudo rm -rf /mnt/swapfile                # ~4GB
       #       sudo rm -rf /usr/share/swift             # ~3-4GB
-      - name: Check disk space after cleanup
+      - name: Check disk space before build
         run: df -h
       # test step for generating a dummy apk for testing build integrations without having to wait for longer Unity build
       # - name: Generate fake APK
@@ -103,6 +124,8 @@ jobs:
         with:
           dockerWorkspacePath: /github/workspace
           targetPlatform: ${{ matrix.targetPlatform }}
+          androidExportType: ${{ matrix.androidExportType }}
+          androidVersionCode: ${{ needs.getVersionNumber.outputs.buildNumber }}
           customParameters: >
             -BUILD_ENV ${{ env.BUILD_ENV }}
             -GITHUB_BUILD_NUMBER ${{ env.GITHUB_BUILD_NUMBER }}
@@ -111,16 +134,19 @@ jobs:
           androidKeystorePass:  ${{ secrets.ANDROID_STAGING_KEYSTORE_PASS }}
           androidKeyaliasName:  ${{ secrets.ANDROID_STAGING_KEYALIAS_NAME }}
           androidKeyaliasPass:  ${{ secrets.ANDROID_STAGING_KEYALIAS_PASS }}
-      - name: Rename output APK
+      - name: Check disk space after build
+        if: always()
+        run: df -h
+      - name: Rename Android output
         if: matrix.targetPlatform == 'Android'
         run: |
           mkdir -p final/${{ matrix.targetPlatform }} # have to copy renamed APK due to permission issues - can't just rename'
-          cp build/${{ matrix.targetPlatform }}/Android.apk final/${{ matrix.targetPlatform }}/MobileUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}.apk
+          cp build/${{ matrix.targetPlatform }}/Android.${{ matrix.extension }} final/${{ matrix.targetPlatform }}/MobileUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}.${{ matrix.extension }}
       - name: Upload Android artifact
         if: matrix.targetPlatform == 'Android'
         uses: actions/upload-artifact@v4
         with:
-          name: Build-${{ matrix.targetPlatform }}-MobileUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}
+          name: Build-${{ matrix.targetPlatform }}-${{ matrix.extension }}-MobileUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}
           path: final/${{ matrix.targetPlatform }}
       - name: Upload non-Android artifact
         if: matrix.targetPlatform != 'Android'
