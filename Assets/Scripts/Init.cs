@@ -29,6 +29,10 @@ public class Init : MonoBehaviour
     private void Awake()
     {
         ConsoleRedirect.Redirect();
+
+        #if UNITY_IOS && !UNITY_EDITOR
+        Debug.Log("iOS IL2CPP cache test build");
+        #endif
         
         UserPreferences.Initialize();
 
