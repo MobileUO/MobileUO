@@ -20,13 +20,9 @@ namespace ClassicUO.Game.Managers
         private static ushort[] _winterGraphic;
         private static ushort[] _desolationGraphic;
 
-        private static readonly string _seasonsFilePath = Path.Combine(CUOEnviroment.ExecutablePath, "Data", "Client");
-        private static readonly string _seasonsFile = Path.Combine(_seasonsFilePath, "seasons.txt");
-
-        static SeasonManager()
-        {
-            LoadSeasonFile();
-        }
+        // MobileUO: resolve the current shard's paths; load mappings during client initialization.
+        private static string _seasonsFilePath => Path.Combine(CUOEnviroment.ExecutablePath, "Data", "Client");
+        private static string _seasonsFile => Path.Combine(_seasonsFilePath, "seasons.txt");
 
         public static void LoadSeasonFile()
         {

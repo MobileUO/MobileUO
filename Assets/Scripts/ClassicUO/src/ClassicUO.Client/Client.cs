@@ -4,6 +4,8 @@ using ClassicUO.Assets;
 using ClassicUO.Configuration;
 using ClassicUO.Game;
 using ClassicUO.Game.Data;
+// MobileUO: import
+using ClassicUO.Game.Managers;
 using ClassicUO.IO;
 using ClassicUO.Network;
 using ClassicUO.Network.Encryption;
@@ -210,6 +212,9 @@ namespace ClassicUO
             StaticFilters.Load(FileManager.TileData);
             BuffTable.Load();
             ChairTable.Load();
+
+            // MobileUO: reload season mappings for the selected shard.
+            SeasonManager.LoadSeasonFile();
 
             //ATTENTION: you will need to enable ALSO ultimalive server-side, or this code will have absolutely no effect!
             // MobileUO: commented out
