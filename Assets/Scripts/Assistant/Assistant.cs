@@ -24,7 +24,7 @@ using ClassicUO.Utility;
 using ClassicUO.Utility.Collections;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using SDL2;
+using SDL3;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -1620,7 +1620,7 @@ namespace ClassicUO.Game.UI.Gumps
                 else
                 {
                     _keyName.IsEnabled = false;
-                    _keyName.SetKey(SDL.SDL_Keycode.SDLK_UNKNOWN, SDL.SDL_Keymod.KMOD_NONE);
+                    _keyName.SetKey(SDL.SDL_Keycode.SDLK_UNKNOWN, SDL.SDL_Keymod.SDL_KMOD_NONE);
                 }
             }
         }
@@ -1916,7 +1916,7 @@ namespace ClassicUO.Game.UI.Gumps
                 _noautoInterrupt.IsEnabled = false;
                 _loopMacro.IsChecked = false;
                 _loopMacro.IsEnabled = false;
-                _macrokeyName.SetKey(SDL.SDL_Keycode.SDLK_UNKNOWN, SDL.SDL_Keymod.KMOD_NONE);
+                _macrokeyName.SetKey(SDL.SDL_Keycode.SDLK_UNKNOWN, SDL.SDL_Keymod.SDL_KMOD_NONE);
                 _macrokeyName.IsEnabled = false;
                 
                 _playMacro.IsEnabled = false;

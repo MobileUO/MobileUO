@@ -1,0 +1,98 @@
+name: Xcode Build
+
+on:
+  workflow_call:
+    inputs:
+      appName:
+        type: string
+        required: true
+      fullVersionNumber:
+        type: string
+        required: true
+      unityVersionHash:
+        type: string
+        required: true
+
+jobs:
+  build:
+    name: Xcode
+    runs-on: macos-15-intel
+    steps:
+      - name: Download iOS Xcode project
+        uses: actions/download-artifact@v4
+        with:
+          name: Xcode-iOS-${{ inputs.appName }}-${{ inputs.fullVersionNumber }}
+          path: ${{ runner.temp }}/unity-ios
+      - name: Extract Xcode project
+        run: |
+          mkdir -p build/iOS
+          tar -xzf "$RUNNER_TEMP/unity-ios/${{ inputs.appName }}-iOS-xcode.tar.gz" -C build/iOS
+      - name: Check Xcode and iOS SDK
+        id: xcode
+        shell: bash
+        run: |
+          xcode_version=$(xcodebuild -version)
+          sdk_version=$(xcrun --sdk iphoneos --show-sdk-version)
+          sdk_build=$(xcrun --sdk iphoneos --show-sdk-build-version)
+          printf '%s\n' "$xcode_version" "iOS SDK: $sdk_version ($sdk_build)"
+          toolchain_hash=$(printf '%s\n' "$xcode_version" "$sdk_version" "$sdk_build" | shasum -a 256 | awk '{print $1}')
+          echo "toolchainHash=$toolchain_hash" >> "$GITHUB_OUTPUT"
+      - name: Cache iOS IL2CPP intermediates
+        uses: actions/cache@v5
+        with:
+          # Unity temporarily symlinks Il2CppTempDirArtifacts to this directory
+          # and removes the symlink after compiling. Cache the actual Bee artifacts.
+          path: ${{ runner.temp }}/${{ inputs.appName }}-iOS/Build/Intermediates.noindex/Unity-iPhone.build/Release-iphoneos/artifacts/arm64
+          # Save a new cache per commit; restore only a compatible Unity/toolchain cache.
+          key: iOS-IL2CPP-${{ inputs.appName }}-${{ runner.os }}-${{ runner.arch }}-Release-arm64-${{ inputs.unityVersionHash }}-${{ steps.xcode.outputs.toolchainHash }}-${{ github.sha }}
+          restore-keys: |
+            iOS-IL2CPP-${{ inputs.appName }}-${{ runner.os }}-${{ runner.arch }}-Release-arm64-${{ inputs.unityVersionHash }}-${{ steps.xcode.outputs.toolchainHash }}-
+      - name: Compile unsigned iOS application
+        run: |
+          xcodebuild \
+            -project build/iOS/iOS/Unity-iPhone.xcodeproj \
+            -scheme Unity-iPhone \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/${{ inputs.appName }}-iOS" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+      - name: Check iOS compilation cache sizes
+        if: always()
+        run: |
+          for cache_dir in \
+            "$RUNNER_TEMP/${{ inputs.appName }}-iOS/Build/Intermediates.noindex/Unity-iPhone.build/Release-iphoneos/artifacts/arm64" \
+            "$HOME/Library/Unity/cache/bee"; do
+            if [[ -d "$cache_dir" ]]; then
+              du -sh "$cache_dir"
+            else
+              echo "Cache directory not found: $cache_dir"
+            fi
+          done
+      - name: Package unsigned IPA
+        env:
+          FULL_VERSION: ${{ inputs.fullVersionNumber }}
+        run: |
+          apps=("$RUNNER_TEMP/${{ inputs.appName }}-iOS/Build/Products/Release-iphoneos/"*.app)
+          if [[ ${#apps[@]} -ne 1 || ! -d "${apps[0]}" ]]; then
+            echo "::error::Expected exactly one compiled iOS application."
+            exit 1
+          fi
+          app="${apps[0]}"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")
+          xcrun lipo "$app/$executable" -verify_arch arm64
+
+          mkdir -p "$RUNNER_TEMP/ipa/Payload" final/iOS
+          ditto "$app" "$RUNNER_TEMP/ipa/Payload/$(basename "$app")"
+          ditto -c -k --keepParent "$RUNNER_TEMP/ipa/Payload" "final/iOS/${{ inputs.appName }}-$FULL_VERSION-unsigned.ipa"
+          unzip -tq "final/iOS/${{ inputs.appName }}-$FULL_VERSION-unsigned.ipa"
+      - name: Upload iOS IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Build-iOS-${{ inputs.appName }}-${{ inputs.fullVersionNumber }}-unsigned
+          path: final/iOS/*.ipa
+          if-no-files-found: error
+          compression-level: 0
