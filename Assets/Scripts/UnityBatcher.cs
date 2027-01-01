@@ -51,9 +51,10 @@ namespace ClassicUO.Renderer
         private Material hueMaterial;
         private Material xbrMaterial;
 
-        // MobileUO: every batch drawn in a frame needs its own mesh. Refilling one shared mesh between draws can
-        // overwrite batches the GPU has not drawn yet, which made sloped land tiles go black on iPad (Metal).
-        // The meshes are reused every frame.
+        // MobileUO: use a separate mesh for each mesh batch within a Unity frame to avoid
+        // modifying previously submitted mesh data. Reusing a single mesh caused rendering
+        // artifacts on iPad (Metal), including black sloped land tiles.
+        // Pooled meshes are available for reuse in subsequent frames.
         private readonly List<MeshHolder> _frameMeshes = new List<MeshHolder>();
         private int _frameMeshCount;
         private int _meshFrame = -1;

@@ -5,6 +5,8 @@ Notable changes to MobileUO, grouped by version.
 ---
 
 ## Unreleased (BleedingEdge)
+* ***Fix:*** Fixed black or flickering sloped land tiles observed on iPad (Metal) by pooling rendering meshes across all platforms and releasing them when the game unloads. [PR #172](https://github.com/MobileUO/MobileUO/pull/172) ([Jascen](https://github.com/Jascen))
+* ***Improvement:*** Added mesh pool diagnostics to the Debug Gump, including retained and used mesh holders, quad capacity and native memory usage. [PR #172](https://github.com/MobileUO/MobileUO/pull/172)
 
 ## 1.0.41 - 12/31/26
 * ***Update:*** Updated the ClassicUO base to 1.1.0.221, including the changes from 1.1.0.213 while retaining MobileUO's existing SpriteFont texture upload implementation. [PR #163](https://github.com/MobileUO/MobileUO/pull/163)
