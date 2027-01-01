@@ -87,6 +87,9 @@ namespace ClassicUO.Renderer
         public int DrawTextures, DrawMeshes;
         public int DrawTexturesPerSecond, DrawMeshesPerSecond;
 
+        public int MeshPoolCount => _frameMeshes.Count;
+        public int MeshPoolQuadCapacity => _frameMeshes.Sum(meshHolder => meshHolder.QuadCapacity);
+
         public UltimaBatcher2D(GraphicsDevice device)
         {
             //if (USE_DEPTH)
@@ -2438,7 +2441,7 @@ namespace ClassicUO.Renderer
 
             if (_frameMeshCount == _frameMeshes.Count)
             {
-                _frameMeshes.Add(new MeshHolder(16)); // grows if a batch needs more
+                _frameMeshes.Add(new MeshHolder(_meshRunCount));
             }
 
             return _frameMeshes[_frameMeshCount++];

@@ -170,6 +170,9 @@ namespace ClassicUO
             SolidColorTextureCache.Dispose();
             RenderedText.Dispose();
 
+            // MobileUO: dispose the batcher and its pooled Unity meshes
+            _uoSpriteBatch?.Dispose();
+
             // MobileUO: NOTE: We force the sockets to disconnect in case they haven't already been disposed
             //This is good practice since the Client can be quit while the socket is still active
             // MobileUO: TODO: version 1.0.0.0 drops IsDisposed property

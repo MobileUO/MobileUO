@@ -121,6 +121,10 @@ namespace ClassicUO.Game.UI.Gumps
                     sb.Append($"\n- Flushes/sec: {FlushesPerSecond}\n- Switches/sec: {TextureSwitchesPerSecond}");
                     sb.Append($"\n- DrawTextures/sec: {DrawTexturesPerSecond}\n- DrawMeshes/sec: {DrawMeshesPerSecond}");
 
+                    // MobileUO: show retained mesh pool size and capacity
+                    var batcher = Client.Game.Batcher;
+                    sb.Append($"\n- Mesh holders: {batcher.MeshPoolCount}\n- Mesh pool capacity: {batcher.MeshPoolQuadCapacity} quads");
+
                     if (Profiler.Enabled)
                     {
                         double timeDraw = Profiler.GetContext("RenderFrame").TimeInContext;
@@ -136,7 +140,7 @@ namespace ClassicUO.Game.UI.Gumps
 
                         double avgDrawMs = Profiler.GetContext("RenderFrame").AverageTime;
 
-                        sb.Append("- Profiling\n");
+                        sb.Append("\n- Profiling\n");
 
                         sb.Append
                         (
