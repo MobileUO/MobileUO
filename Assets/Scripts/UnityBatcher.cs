@@ -90,6 +90,21 @@ namespace ClassicUO.Renderer
         public int MeshPoolCount => _frameMeshes.Count;
         public int MeshPoolQuadCapacity => _frameMeshes.Sum(meshHolder => meshHolder.QuadCapacity);
 
+        // MobileUO: DebugGump updates before rendering, so report usage from the previous Unity frame.
+        public int MeshPoolUsedLastFrame => _meshFrame == UnityEngine.Time.frameCount - 1 ? _frameMeshCount : 0;
+
+        public long GetMeshPoolNativeMemory()
+        {
+            long bytes = 0;
+
+            foreach (MeshHolder meshHolder in _frameMeshes)
+            {
+                bytes += UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(meshHolder.Mesh);
+            }
+
+            return bytes;
+        }
+
         public UltimaBatcher2D(GraphicsDevice device)
         {
             //if (USE_DEPTH)

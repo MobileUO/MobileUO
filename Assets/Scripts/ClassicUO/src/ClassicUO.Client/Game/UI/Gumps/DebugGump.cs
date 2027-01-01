@@ -31,6 +31,10 @@ namespace ClassicUO.Game.UI.Gumps
         // MobileUO: added Flushes/Switches/Draws
         private int TextureSwitchesPerSecond, FlushesPerSecond, DrawTexturesPerSecond, DrawMeshesPerSecond;
 
+        // MobileUO: sample native mesh memory less frequently than the other debug counters.
+        private uint _meshPoolMemoryTimeToUpdate;
+        private long _meshPoolNativeBytes;
+
         public DebugGump(World world, int x, int y) : base(world, 0, 0)
         {
             CanMove = true;
@@ -124,6 +128,19 @@ namespace ClassicUO.Game.UI.Gumps
                     // MobileUO: show retained mesh pool size and capacity
                     var batcher = Client.Game.Batcher;
                     sb.Append($"\n- Mesh holders: {batcher.MeshPoolCount}\n- Mesh pool capacity: {batcher.MeshPoolQuadCapacity} quads");
+                    sb.Append($"\n- Mesh holders used/frame: {batcher.MeshPoolUsedLastFrame}");
+
+                    if (Time.Ticks >= _meshPoolMemoryTimeToUpdate)
+                    {
+                        _meshPoolMemoryTimeToUpdate = Time.Ticks + 1000;
+                        _meshPoolNativeBytes = batcher.GetMeshPoolNativeMemory();
+                    }
+
+                    string meshPoolMemory = _meshPoolNativeBytes == 0 && batcher.MeshPoolCount > 0
+                        ? "N/A"
+                        : $"{_meshPoolNativeBytes / (1024d * 1024d):F2} MiB";
+
+                    sb.Append($"\n- Mesh pool native memory: {meshPoolMemory}");
 
                     if (Profiler.Enabled)
                     {
