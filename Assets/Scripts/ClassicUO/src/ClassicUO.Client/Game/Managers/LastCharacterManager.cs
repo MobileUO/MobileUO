@@ -20,8 +20,9 @@ namespace ClassicUO.Game.Managers
 
     public static class LastCharacterManager
     {
-        private static readonly string _lastCharacterFilePath = Path.Combine(CUOEnviroment.ExecutablePath, "Data", "Profiles");
-        private static readonly string _lastCharacterFile = Path.Combine(_lastCharacterFilePath, "lastcharacter.json");
+        // MobileUO: resolve the current shard's file and track which file is loaded.
+        private static string LastCharacterFile => Path.Combine(CUOEnviroment.ExecutablePath, "Data", "Profiles", "lastcharacter.json");
+        private static string _loadedLastCharacterFile;
 
         private static List<LastCharacterInfo> LastCharacters { get; set; }
 
@@ -29,24 +30,40 @@ namespace ClassicUO.Game.Managers
 
         public static void Load()
         {
+            // MobileUO: resolve and track the current shard's last-character file.
+            string file = LastCharacterFile;
             LastCharacters = new List<LastCharacterInfo>();
 
-            if (!File.Exists(_lastCharacterFile))
+            if (!File.Exists(file))
             {
-                ConfigurationResolver.Save(LastCharacters, _lastCharacterFile, LastCharacterJsonContext.Default.ListLastCharacterInfo);
+                ConfigurationResolver.Save(LastCharacters, file, LastCharacterJsonContext.Default.ListLastCharacterInfo);
             }
 
-            LastCharacters = ConfigurationResolver.Load<List<LastCharacterInfo>>(_lastCharacterFile, LastCharacterJsonContext.Default.ListLastCharacterInfo);
+            LastCharacters = ConfigurationResolver.Load<List<LastCharacterInfo>>(file, LastCharacterJsonContext.Default.ListLastCharacterInfo);
 
             // safety check
             if (LastCharacters == null)
             {
                 LastCharacters = new List<LastCharacterInfo>();
             }
+
+            _loadedLastCharacterFile = file;
+        }
+
+        // MobileUO: reload the character list if a different shard is selected.
+        private static void EnsureLoaded()
+        {
+            if (LastCharacters == null || _loadedLastCharacterFile != LastCharacterFile)
+            {
+                Load();
+            }
         }
 
         public static void Save(string account, string server, string name)
         {
+            // MobileUO: ensure the current shard's character data is loaded.
+            EnsureLoaded();
+
             LastCharacterInfo lastChar = LastCharacters.FirstOrDefault(c => c.AccountName.Equals(account) && c.ServerName == server);
 
             // Check to see if they passed in -lastcharactername but picked another character, clear override then
@@ -69,15 +86,13 @@ namespace ClassicUO.Game.Managers
                 });
             }
 
-            ConfigurationResolver.Save(LastCharacters, _lastCharacterFile, LastCharacterJsonContext.Default.ListLastCharacterInfo);
+            ConfigurationResolver.Save(LastCharacters, LastCharacterFile, LastCharacterJsonContext.Default.ListLastCharacterInfo);
         }
 
         public static string GetLastCharacter(string account, string server)
         {
-            if (LastCharacters == null)
-            {
-                Load();
-            }
+            // MobileUO: reload cached character data when switching shards.
+            EnsureLoaded();
 
             // If they passed in a -lastcharactername param, ignore json value, use that value instead
             if (!string.IsNullOrEmpty(LastCharacterNameOverride))
