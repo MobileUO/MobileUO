@@ -5,6 +5,8 @@ Notable changes to MobileUO, grouped by version.
 ---
 
 ## Unreleased (BleedingEdge)
+
+## 1.0.41 - 12/31/26
 * ***Update:*** Updated the ClassicUO base to 1.1.0.221, including the changes from 1.1.0.213 while retaining MobileUO's existing SpriteFont texture upload implementation. [PR #163](https://github.com/MobileUO/MobileUO/pull/163)
 * ***Fix:*** Corrected weapon special ability mappings for flipped Barbed Whip, Spiked Whip and Bladed Whip graphics. [PR #163](https://github.com/MobileUO/MobileUO/pull/163)
 * ***Build:*** Added automated unsigned iOS IPA builds to the build pipeline alongside Android builds, using Linux for Unity project generation and macOS for Xcode compilation. Added iOS Unity Library and IL2CPP compilation caching, and corrected iOS bundle version formatting. [PR #164](https://github.com/MobileUO/MobileUO/pull/164)
