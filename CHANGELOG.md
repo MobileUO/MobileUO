@@ -7,6 +7,7 @@ Notable changes to MobileUO, grouped by version.
 ## Unreleased (BleedingEdge)
 * ***Fix:*** Fixed profile, Assistant data and last-character loading when switching shards without restarting the app, preventing data from being loaded or saved using the previous shard's paths. [PR #173](https://github.com/MobileUO/MobileUO/pull/173)
 * ***Fix:*** Fixed season graphic mappings not reloading when switching shards without restarting the app, ensuring each shard uses its own seasonal mappings. [PR #174](https://github.com/MobileUO/MobileUO/pull/174)
+* ***Build:*** Restricted Unity Library and iOS IL2CPP cache saves to successful pushes to dev and master, allowing pull request builds to restore existing caches without creating new ones to reduce cache eviction pressure and PR build times. [PR #175](https://github.com/MobileUO/MobileUO/pull/175)
 
 ## 1.0.41 - 12/31/26
 * ***Update:*** Updated the ClassicUO base to 1.1.0.221, including the changes from 1.1.0.213 while retaining MobileUO's existing SpriteFont texture upload implementation. [PR #163](https://github.com/MobileUO/MobileUO/pull/163)
