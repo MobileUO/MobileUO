@@ -15,26 +15,11 @@ namespace ClassicUO.Configuration
          // MobileUO: added variable
         public static System.Action ProfileLoaded;
 
-        private static string _rootPath;
-        private static string RootPath
-        {
-            get
-            {
-                if (string.IsNullOrEmpty(_rootPath))
-                {
-                    if (string.IsNullOrWhiteSpace(Settings.GlobalSettings.ProfilesPath))
-                    {
-                        _rootPath = Path.Combine(CUOEnviroment.ExecutablePath, "Data", "Profiles");
-                    }
-                    else
-                    {
-                        _rootPath = Settings.GlobalSettings.ProfilesPath;
-                    }
-                }
-
-                return _rootPath;
-            }
-        }
+        // MobileUO: the executable path and settings can change when switching shards.
+        private static string RootPath =>
+            string.IsNullOrWhiteSpace(Settings.GlobalSettings.ProfilesPath)
+                ? Path.Combine(CUOEnviroment.ExecutablePath, "Data", "Profiles")
+                : Settings.GlobalSettings.ProfilesPath;
 
         public static void Load(string servername, string username, string charactername)
         {

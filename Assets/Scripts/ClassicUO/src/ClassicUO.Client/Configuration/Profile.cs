@@ -321,8 +321,9 @@ namespace ClassicUO.Configuration
 
 
         // MobileUO: TODO: this was moved to ProfileManager, but think we need to keep them for now
-        internal static string ProfilePath { get; } = Path.Combine(CUOEnviroment.ExecutablePath, "Data", "Profiles");
-        internal static string DataPath { get; } = Path.Combine(CUOEnviroment.ExecutablePath, "Data");
+        // MobileUO: resolve assistant paths for the currently selected shard.
+        internal static string ProfilePath => Path.Combine(CUOEnviroment.ExecutablePath, "Data", "Profiles");
+        internal static string DataPath => Path.Combine(CUOEnviroment.ExecutablePath, "Data");
         public static uint GumpsVersion { get; private set; }
 
         //Alternate Journal
