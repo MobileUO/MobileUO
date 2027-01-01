@@ -37,13 +37,14 @@ jobs:
           printf '%s\n' "$xcode_version" "iOS SDK: $sdk_version ($sdk_build)"
           toolchain_hash=$(printf '%s\n' "$xcode_version" "$sdk_version" "$sdk_build" | shasum -a 256 | awk '{print $1}')
           echo "toolchainHash=$toolchain_hash" >> "$GITHUB_OUTPUT"
-      - name: Cache iOS IL2CPP intermediates
-        uses: actions/cache@v5
+      - name: Restore iOS IL2CPP intermediates cache
+        uses: actions/cache/restore@v5
+        id: il2cpp_cache
         with:
           # Unity temporarily symlinks Il2CppTempDirArtifacts to this directory
           # and removes the symlink after compiling. Cache the actual Bee artifacts.
           path: ${{ runner.temp }}/${{ inputs.appName }}-iOS/Build/Intermediates.noindex/Unity-iPhone.build/Release-iphoneos/artifacts/arm64
-          # Save a new cache per commit; restore only a compatible Unity/toolchain cache.
+          # Save a new cache per dev/master commit; restore only a compatible Unity/toolchain cache.
           key: iOS-IL2CPP-${{ inputs.appName }}-${{ runner.os }}-${{ runner.arch }}-Release-arm64-${{ inputs.unityVersionHash }}-${{ steps.xcode.outputs.toolchainHash }}-${{ github.sha }}
           restore-keys: |
             iOS-IL2CPP-${{ inputs.appName }}-${{ runner.os }}-${{ runner.arch }}-Release-arm64-${{ inputs.unityVersionHash }}-${{ steps.xcode.outputs.toolchainHash }}-
@@ -96,3 +97,9 @@ jobs:
           path: final/iOS/*.ipa
           if-no-files-found: error
           compression-level: 0
+      - name: Save iOS IL2CPP intermediates cache
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/master') && steps.il2cpp_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/${{ inputs.appName }}-iOS/Build/Intermediates.noindex/Unity-iPhone.build/Release-iphoneos/artifacts/arm64
+          key: ${{ steps.il2cpp_cache.outputs.cache-primary-key }}

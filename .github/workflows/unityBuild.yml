@@ -40,12 +40,14 @@ jobs:
           fetch-depth: 0
           lfs: true
           fetch-tags: true
-      - uses: actions/cache@v5
+      - name: Restore Unity Library cache
+        uses: actions/cache/restore@v5
+        id: library_cache
         with:
           path: ${{ github.workspace }}/Library
           # GitHub caches are immutable, so a commit-specific key allows the updated
-          # Library to be saved after each successful build. Reruns of the same commit
-          # restore their existing cache.
+          # Library to be saved after successful dev/master push builds. Reruns
+          # of the same commit can restore their existing cache.
           # For a new commit, restore the latest compatible cache for the same platform, export type (when applicable),
           # and Unity version, then let Unity rebuild only what it determines is necessary.
           # Upgrading Unity changes the version hash and starts a fresh cache.
@@ -142,3 +144,9 @@ jobs:
         with:
           name: Build-${{ inputs.targetPlatform }}-${{ inputs.appName }}-${{ inputs.fullVersionNumber }}
           path: build/${{ inputs.targetPlatform }}
+      - name: Save Unity Library cache
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/master') && steps.library_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ github.workspace }}/Library
+          key: ${{ steps.library_cache.outputs.cache-primary-key }}
