@@ -25,7 +25,7 @@ using ClassicUO.Utility;
 using Assistant;
 using ClassicUO.Game.Managers;
 using ClassicUO.Game.UI.Gumps;
-using SDL2;
+using SDL3;
 
 namespace ClassicUO.Game.UI.Controls
 {
@@ -139,7 +139,7 @@ namespace ClassicUO.Game.UI.Controls
         {
             if (IsActive)
             {
-                _KeyMod = SDL.SDL_Keymod.KMOD_NONE;
+                _KeyMod = SDL.SDL_Keymod.SDL_KMOD_NONE;
             }
         }
 
@@ -165,7 +165,7 @@ namespace ClassicUO.Game.UI.Controls
         public void SetKey(SDL.SDL_Keycode key, SDL.SDL_Keymod mod)
         {
             mod = (SDL.SDL_Keymod)((ushort)mod & 0x3C3);
-            if (key == SDL.SDL_Keycode.SDLK_UNKNOWN && mod == SDL.SDL_Keymod.KMOD_NONE)
+            if (key == SDL.SDL_Keycode.SDLK_UNKNOWN && mod == SDL.SDL_Keymod.SDL_KMOD_NONE)
             {
                 Key = key;
                 Mod = mod;
@@ -199,7 +199,7 @@ namespace ClassicUO.Game.UI.Controls
                     HotkeyCleared.Raise(this);
 
                     Key = SDL.SDL_Keycode.SDLK_UNKNOWN;
-                    Mod = SDL.SDL_Keymod.KMOD_NONE;
+                    Mod = SDL.SDL_Keymod.SDL_KMOD_NONE;
 
                     break;
                 case ButtonState.AddMacroButton:
@@ -217,15 +217,15 @@ namespace ClassicUO.Game.UI.Controls
             AddMacroButton=333
         }
 
-        public static string TryGetKey(SDL.SDL_Keycode key, SDL.SDL_Keymod mod = SDL.SDL_Keymod.KMOD_NONE)
+        public static string TryGetKey(SDL.SDL_Keycode key, SDL.SDL_Keymod mod = SDL.SDL_Keymod.SDL_KMOD_NONE)
         {
             if (XmlFileParser.SDLkeyToVK.TryGetValue(key, out (uint vkey, string name) value))
             {
                 StringBuilder sb = new StringBuilder();
 
-                bool isshift = (mod & SDL.SDL_Keymod.KMOD_SHIFT) != SDL.SDL_Keymod.KMOD_NONE;
-                bool isctrl = (mod & SDL.SDL_Keymod.KMOD_CTRL) != SDL.SDL_Keymod.KMOD_NONE;
-                bool isalt = (mod & SDL.SDL_Keymod.KMOD_ALT) != SDL.SDL_Keymod.KMOD_NONE;
+                bool isshift = (mod & SDL.SDL_Keymod.SDL_KMOD_SHIFT) != SDL.SDL_Keymod.SDL_KMOD_NONE;
+                bool isctrl = (mod & SDL.SDL_Keymod.SDL_KMOD_CTRL) != SDL.SDL_Keymod.SDL_KMOD_NONE;
+                bool isalt = (mod & SDL.SDL_Keymod.SDL_KMOD_ALT) != SDL.SDL_Keymod.SDL_KMOD_NONE;
 
 
                 if (isshift)

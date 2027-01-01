@@ -45,11 +45,11 @@ public class PreBuildScript : IPreprocessBuildWithReport
 
         Debug.Log($"Version Number: {fullVersionNumber}");
 
-        PlayerSettings.bundleVersion = fullVersionNumber;
+        PlayerSettings.bundleVersion = platform == BuildTarget.iOS ? baseVersionNumber : fullVersionNumber;
         PlayerSettings.Android.bundleVersionCode = int.Parse(buildNumber);
         PlayerSettings.iOS.buildNumber = buildNumber;
 
-        if (platform == BuildTarget.Android)
+        if (platform == BuildTarget.Android || platform == BuildTarget.iOS)
         {
             var environment = "Production";
 
@@ -89,11 +89,19 @@ public class PreBuildScript : IPreprocessBuildWithReport
                 string jsonContent = File.ReadAllText(jsonPath);
                 AppSettings settings = JsonUtility.FromJson<AppSettings>(jsonContent);
 
-                Debug.Log($"Applying settings: AndroidPackageName = {settings.AndroidPackageName}, ProductName = {settings.ProductName}, AndroidUseCustomKeystore = {settings.AndroidUseCustomKeystore}");
+                Debug.Log($"Applying settings: ApplicationIdentifier = {settings.ApplicationIdentifier}, ProductName = {settings.ProductName}, AndroidUseCustomKeystore = {settings.AndroidUseCustomKeystore}");
 
-                PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, settings.AndroidPackageName);
                 PlayerSettings.productName = settings.ProductName;
-                PlayerSettings.Android.useCustomKeystore = settings.AndroidUseCustomKeystore;
+
+                if (platform == BuildTarget.Android)
+                {
+                    PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, settings.ApplicationIdentifier);
+                    PlayerSettings.Android.useCustomKeystore = settings.AndroidUseCustomKeystore;
+                }
+                else if (platform == BuildTarget.iOS)
+                {
+                    PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, settings.ApplicationIdentifier);
+                }
             }
             else
             {
@@ -112,7 +120,7 @@ public class PreBuildScript : IPreprocessBuildWithReport
     [System.Serializable]
     private class AppSettings
     {
-        public string AndroidPackageName;
+        public string ApplicationIdentifier;
         public string ProductName;
         public bool AndroidUseCustomKeystore;
     }

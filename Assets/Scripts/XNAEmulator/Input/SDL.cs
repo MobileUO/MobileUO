@@ -2,8 +2,9 @@
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace SDL2
+namespace SDL3
 {
+    // MobileUO: managed SDL3 API compatibility for Unity, not a native SDL3 binding.
     public static class SDL
     {
         public enum SDL_MessageBoxFlags
@@ -11,27 +12,24 @@ namespace SDL2
             SDL_MESSAGEBOX_ERROR
         }
 
-        public enum SDL_bool
-        {
-            SDL_FALSE,
-            SDL_TRUE
-        }
-
         public enum SDL_EventType : uint
         {
-            SDL_WINDOWEVENT = 512, // 0x00000200
-            SDL_KEYDOWN = 768, // 0x00000300
-            SDL_KEYUP = 769, // 0x00000301
-            SDL_TEXTINPUT = 771, // 0x00000303
-            SDL_MOUSEMOTION = 1024, // 0x00000400
-            SDL_MOUSEBUTTONDOWN = 1025, // 0x00000401
-            SDL_MOUSEBUTTONUP = 1026, // 0x00000402
-            SDL_MOUSEWHEEL = 1027, // 0x00000403
-            SDL_AUDIODEVICEADDED = 4352, // 0x00001100
-            SDL_AUDIODEVICEREMOVED = 4353 // 0x00001101
+            SDL_EVENT_WINDOW_MOUSE_ENTER = 0x20C,
+            SDL_EVENT_WINDOW_MOUSE_LEAVE = 0x20D,
+            SDL_EVENT_WINDOW_FOCUS_GAINED = 0x20E,
+            SDL_EVENT_WINDOW_FOCUS_LOST = 0x20F,
+            SDL_EVENT_KEY_DOWN = 0x300,
+            SDL_EVENT_KEY_UP = 0x301,
+            SDL_EVENT_TEXT_INPUT = 0x303,
+            SDL_EVENT_MOUSE_MOTION = 0x400,
+            SDL_EVENT_MOUSE_BUTTON_DOWN = 0x401,
+            SDL_EVENT_MOUSE_BUTTON_UP = 0x402,
+            SDL_EVENT_MOUSE_WHEEL = 0x403,
+            SDL_EVENT_AUDIO_DEVICE_ADDED = 0x1100,
+            SDL_EVENT_AUDIO_DEVICE_REMOVED = 0x1101
         }
 
-        public enum SDL_Keycode
+        public enum SDL_Keycode : uint
         {
           SDLK_UNKNOWN = 0,
           SDLK_BACKSPACE = 8,
@@ -45,7 +43,7 @@ namespace SDL2
           SDLK_DOLLAR = 36, // 0x00000024
           SDLK_PERCENT = 37, // 0x00000025
           SDLK_AMPERSAND = 38, // 0x00000026
-          SDLK_QUOTE = 39, // 0x00000027
+          SDLK_APOSTROPHE = 39, // 0x00000027
           SDLK_LEFTPAREN = 40, // 0x00000028
           SDLK_RIGHTPAREN = 41, // 0x00000029
           SDLK_ASTERISK = 42, // 0x0000002A
@@ -76,33 +74,33 @@ namespace SDL2
           SDLK_RIGHTBRACKET = 93, // 0x0000005D
           SDLK_CARET = 94, // 0x0000005E
           SDLK_UNDERSCORE = 95, // 0x0000005F
-          SDLK_BACKQUOTE = 96, // 0x00000060
-          SDLK_a = 97, // 0x00000061
-          SDLK_b = 98, // 0x00000062
-          SDLK_c = 99, // 0x00000063
-          SDLK_d = 100, // 0x00000064
-          SDLK_e = 101, // 0x00000065
-          SDLK_f = 102, // 0x00000066
-          SDLK_g = 103, // 0x00000067
-          SDLK_h = 104, // 0x00000068
-          SDLK_i = 105, // 0x00000069
-          SDLK_j = 106, // 0x0000006A
-          SDLK_k = 107, // 0x0000006B
-          SDLK_l = 108, // 0x0000006C
-          SDLK_m = 109, // 0x0000006D
-          SDLK_n = 110, // 0x0000006E
-          SDLK_o = 111, // 0x0000006F
-          SDLK_p = 112, // 0x00000070
-          SDLK_q = 113, // 0x00000071
-          SDLK_r = 114, // 0x00000072
-          SDLK_s = 115, // 0x00000073
-          SDLK_t = 116, // 0x00000074
-          SDLK_u = 117, // 0x00000075
-          SDLK_v = 118, // 0x00000076
-          SDLK_w = 119, // 0x00000077
-          SDLK_x = 120, // 0x00000078
-          SDLK_y = 121, // 0x00000079
-          SDLK_z = 122, // 0x0000007A
+          SDLK_GRAVE = 96, // 0x00000060
+          SDLK_A = 97, // 0x00000061
+          SDLK_B = 98, // 0x00000062
+          SDLK_C = 99, // 0x00000063
+          SDLK_D = 100, // 0x00000064
+          SDLK_E = 101, // 0x00000065
+          SDLK_F = 102, // 0x00000066
+          SDLK_G = 103, // 0x00000067
+          SDLK_H = 104, // 0x00000068
+          SDLK_I = 105, // 0x00000069
+          SDLK_J = 106, // 0x0000006A
+          SDLK_K = 107, // 0x0000006B
+          SDLK_L = 108, // 0x0000006C
+          SDLK_M = 109, // 0x0000006D
+          SDLK_N = 110, // 0x0000006E
+          SDLK_O = 111, // 0x0000006F
+          SDLK_P = 112, // 0x00000070
+          SDLK_Q = 113, // 0x00000071
+          SDLK_R = 114, // 0x00000072
+          SDLK_S = 115, // 0x00000073
+          SDLK_T = 116, // 0x00000074
+          SDLK_U = 117, // 0x00000075
+          SDLK_V = 118, // 0x00000076
+          SDLK_W = 119, // 0x00000077
+          SDLK_X = 120, // 0x00000078
+          SDLK_Y = 121, // 0x00000079
+          SDLK_Z = 122, // 0x0000007A
           SDLK_DELETE = 127, // 0x0000007F
           SDLK_CAPSLOCK = 1073741881, // 0x40000039
           SDLK_F1 = 1073741882, // 0x4000003A
@@ -278,23 +276,23 @@ namespace SDL2
         [Flags]
         public enum SDL_Keymod : ushort
         {
-            KMOD_NONE = 0,
-            KMOD_LSHIFT = 1,
-            KMOD_RSHIFT = 2,
-            KMOD_LCTRL = 64, // 0x0040
-            KMOD_RCTRL = 128, // 0x0080
-            KMOD_LALT = 256, // 0x0100
-            KMOD_RALT = 512, // 0x0200
-            KMOD_LGUI = 1024, // 0x0400
-            KMOD_RGUI = 2048, // 0x0800
-            KMOD_NUM = 4096, // 0x1000
-            KMOD_CAPS = 8192, // 0x2000
-            KMOD_MODE = 16384, // 0x4000
-            KMOD_RESERVED = 32768, // 0x8000
-            KMOD_CTRL = KMOD_RCTRL | KMOD_LCTRL, // 0x00C0
-            KMOD_SHIFT = KMOD_RSHIFT | KMOD_LSHIFT, // 0x0003
-            KMOD_ALT = KMOD_RALT | KMOD_LALT, // 0x0300
-            KMOD_GUI = KMOD_RGUI | KMOD_LGUI // 0x0C00
+            SDL_KMOD_NONE = 0,
+            SDL_KMOD_LSHIFT = 1,
+            SDL_KMOD_RSHIFT = 2,
+            SDL_KMOD_LCTRL = 64, // 0x0040
+            SDL_KMOD_RCTRL = 128, // 0x0080
+            SDL_KMOD_LALT = 256, // 0x0100
+            SDL_KMOD_RALT = 512, // 0x0200
+            SDL_KMOD_LGUI = 1024, // 0x0400
+            SDL_KMOD_RGUI = 2048, // 0x0800
+            SDL_KMOD_NUM = 4096, // 0x1000
+            SDL_KMOD_CAPS = 8192, // 0x2000
+            SDL_KMOD_MODE = 16384, // 0x4000
+            SDL_KMOD_SCROLL = 32768, // 0x8000
+            SDL_KMOD_CTRL = SDL_KMOD_RCTRL | SDL_KMOD_LCTRL, // 0x00C0
+            SDL_KMOD_SHIFT = SDL_KMOD_RSHIFT | SDL_KMOD_LSHIFT, // 0x0003
+            SDL_KMOD_ALT = SDL_KMOD_RALT | SDL_KMOD_LALT, // 0x0300
+            SDL_KMOD_GUI = SDL_KMOD_RGUI | SDL_KMOD_LGUI // 0x0C00
         }
 
         public enum SDL_PACKEDLAYOUT_ENUM
@@ -317,14 +315,6 @@ namespace SDL2
             SDL_SYSWM_WINDOWS
         }
 
-        public enum SDL_WindowEventID : byte
-        {
-            SDL_WINDOWEVENT_ENTER,
-            SDL_WINDOWEVENT_LEAVE,
-            SDL_WINDOWEVENT_FOCUS_GAINED,
-            SDL_WINDOWEVENT_FOCUS_LOST
-        }
-
         public const string SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH = "SDL_MOUSE_FOCUS_CLICKTHROUGH";
         public const uint SDL_BUTTON_LEFT = 1;
         public const uint SDL_BUTTON_MIDDLE = 2;
@@ -332,11 +322,13 @@ namespace SDL2
         public const uint SDL_BUTTON_X1 = 4;
         public const uint SDL_BUTTON_X2 = 5;
 
-        public static readonly uint SDL_PIXELFORMAT_ARGB1555 = SDL_DEFINE_PIXELFORMAT(
-            SDL_PIXELTYPE_ENUM.SDL_PIXELTYPE_PACKED16, SDL_PIXELORDER_ENUM.SDL_PACKEDORDER_ARGB,
-            SDL_PACKEDLAYOUT_ENUM.SDL_PACKEDLAYOUT_1555, 16, 2);
-
-        public static readonly uint SDL_PIXELFORMAT_ABGR8888;
+        public enum SDL_PixelFormat : uint
+        {
+            SDL_PIXELFORMAT_UNKNOWN = 0,
+            SDL_PIXELFORMAT_ARGB1555 = 0x15331002,
+            SDL_PIXELFORMAT_ARGB8888 = 0x16362004,
+            SDL_PIXELFORMAT_ABGR8888 = 0x16762004
+        }
 
         internal static byte[] UTF8_ToNative(string s)
         {
@@ -368,13 +360,6 @@ namespace SDL2
         {
         }
 
-        public static void SDL_VERSION(out SDL_version x)
-        {
-            x.major = 2;
-            x.minor = 0;
-            x.patch = 9;
-        }
-
         private static IntPtr INTERNAL_SDL_GL_GetProcAddress(byte[] proc)
         {
             return IntPtr.Zero;
@@ -398,13 +383,12 @@ namespace SDL2
 
         private const uint SDL_PREALLOC = 0x00000001;  // Surface uses preallocated memory
 
-        public static IntPtr SDL_CreateRGBSurfaceWithFormatFrom(
-            IntPtr pixels,
+        public static IntPtr SDL_CreateSurfaceFrom(
             int width,
             int height,
-            int depth,
-            int pitch,
-            uint format)
+            SDL_PixelFormat format,
+            IntPtr pixels,
+            int pitch)
         {
             // Parameter validation
             if (pixels == IntPtr.Zero)
@@ -430,25 +414,13 @@ namespace SDL2
                 w = width,
                 h = height,
                 pitch = pitch,
+                format = format,
                 locked = 0,
                 refcount = 1
             };
 
-            // Create format structure
-            SDL_PixelFormat pixelFormat = new SDL_PixelFormat
-            {
-                format = format
-            };
-
-            // Allocate memory for the surface structure and copy the data
+            // Allocate memory for the surface structure.
             IntPtr surfacePtr = Marshal.AllocHGlobal(Marshal.SizeOf<SDL_Surface>());
-            IntPtr formatPtr = Marshal.AllocHGlobal(Marshal.SizeOf<SDL_PixelFormat>());
-
-            // Copy the format structure to unmanaged memory
-            Marshal.StructureToPtr(pixelFormat, formatPtr, false);
-    
-            // Set the format pointer in the surface
-            surface.format = formatPtr;
 
             // Set default clip rectangle
             surface.clip_rect = new SDL_Rect
@@ -465,26 +437,18 @@ namespace SDL2
             return surfacePtr;
         }
 
-        public static void SDL_FreeSurface(IntPtr surface){
+        public static void SDL_DestroySurface(IntPtr surface)
+        {
             if (surface == IntPtr.Zero)
                 return;
 
-            // Get the surface structure
-            SDL_Surface surfaceStruct = Marshal.PtrToStructure<SDL_Surface>(surface);
-
-            // Free the pixel format if it exists
-            if (surfaceStruct.format != IntPtr.Zero)
-            {
-                Marshal.FreeHGlobal(surfaceStruct.format);
-            }
-
-            // Free the surface structure itself
+            // MobileUO: CreateSurfaceFrom wraps caller-owned pixels. Only free the surface.
             Marshal.FreeHGlobal(surface);
         }
 
-        public static SDL_bool SDL_HasClipboardText()
+        public static bool SDL_HasClipboardText()
         {
-            return SDL_bool.SDL_FALSE;
+            return false;
         }
 
         private static IntPtr INTERNAL_SDL_GetClipboardText()
@@ -507,9 +471,9 @@ namespace SDL2
             return INTERNAL_SDL_SetClipboardText(UTF8_ToNative(text));
         }
 
-        public static int SDL_CaptureMouse(SDL_bool enabled)
+        public static bool SDL_CaptureMouse(bool enabled)
         {
-            return 1;
+            return true;
         }
 
         public static IntPtr SDL_CreateColorCursor(IntPtr surface, int hot_x, int hot_y)
@@ -528,23 +492,17 @@ namespace SDL2
             return 0;
         }
 
-        public static SDL_bool SDL_GetWindowWMInfo(
-            IntPtr window,
-            ref SDL_SysWMinfo info)
+        // MobileUO: Unity does not expose an SDL native window.
+        public const string SDL_PROP_WINDOW_WIN32_HWND_POINTER = "SDL.window.win32.hwnd";
+
+        public static uint SDL_GetWindowProperties(IntPtr window)
         {
-            return SDL_bool.SDL_TRUE;
+            return 0;
         }
 
-        public static IntPtr SDL_GL_GetCurrentWindow()
+        public static IntPtr SDL_GetPointerProperty(uint properties, string name, IntPtr defaultValue)
         {
-            return IntPtr.Zero;
-        }
-
-        public struct SDL_version
-        {
-            public byte major;
-            public byte minor;
-            public byte patch;
+            return defaultValue;
         }
 
         public struct SDL_DisplayEvent
@@ -563,10 +521,6 @@ namespace SDL2
             public SDL_EventType type;
             public uint timestamp;
             public uint windowID;
-            public SDL_WindowEventID windowEvent;
-            private byte padding1;
-            private byte padding2;
-            private byte padding3;
             public int data1;
             public int data2;
         }
@@ -576,11 +530,9 @@ namespace SDL2
             public SDL_EventType type;
             public uint timestamp;
             public uint windowID;
-            public byte state;
-            public byte repeat;
-            private byte padding2;
-            private byte padding3;
-            public SDL_Keysym keysym;
+            public uint key;
+            public SDL_Keymod mod;
+            public bool repeat;
         }
 
         public struct SDL_TextEditingEvent
@@ -637,8 +589,8 @@ namespace SDL2
             public uint timestamp;
             public uint windowID;
             public uint which;
-            public int x;
-            public int y;
+            public float x;
+            public float y;
             public uint direction;
         }
 
@@ -848,7 +800,7 @@ namespace SDL2
         }
         
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-        public delegate int SDL_EventFilter(IntPtr userdata, IntPtr sdlevent);
+        public unsafe delegate bool SDL_EventFilter(IntPtr userdata, SDL_Event* sdlevent);
         
         public static void SDL_AddEventWatch(SDL.SDL_EventFilter filter, IntPtr userdata)
         {}
@@ -856,94 +808,11 @@ namespace SDL2
         public static void SDL_SetEventFilter(SDL.SDL_EventFilter filter, IntPtr userdata)
         {}
 
-        public struct SDL_Keysym
-        {
-            public SDL_Keycode sym;
-            public SDL_Keymod mod;
-        }
-
-        public struct INTERNAL_windows_wminfo
-        {
-            public IntPtr window;
-            public IntPtr hdc;
-        }
-
-        public struct INTERNAL_winrt_wminfo
-        {
-            public IntPtr window;
-        }
-
-        public struct INTERNAL_x11_wminfo
-        {
-            public IntPtr display;
-            public IntPtr window;
-        }
-
-        public struct INTERNAL_directfb_wminfo
-        {
-            public IntPtr dfb;
-            public IntPtr window;
-            public IntPtr surface;
-        }
-
-        public struct INTERNAL_cocoa_wminfo
-        {
-            public IntPtr window;
-        }
-
-        public struct INTERNAL_uikit_wminfo
-        {
-            public IntPtr window;
-            public uint framebuffer;
-            public uint colorbuffer;
-            public uint resolveFramebuffer;
-        }
-
-        public struct INTERNAL_wayland_wminfo
-        {
-            public IntPtr display;
-            public IntPtr surface;
-            public IntPtr shell_surface;
-        }
-
-        public struct INTERNAL_mir_wminfo
-        {
-            public IntPtr connection;
-            public IntPtr surface;
-        }
-
-        public struct INTERNAL_android_wminfo
-        {
-            public IntPtr window;
-            public IntPtr surface;
-        }
-
-        [StructLayout(LayoutKind.Explicit)]
-        public struct INTERNAL_SysWMDriverUnion
-        {
-            [FieldOffset(0)] public INTERNAL_windows_wminfo win;
-            [FieldOffset(0)] public INTERNAL_winrt_wminfo winrt;
-            [FieldOffset(0)] public INTERNAL_x11_wminfo x11;
-            [FieldOffset(0)] public INTERNAL_directfb_wminfo dfb;
-            [FieldOffset(0)] public INTERNAL_cocoa_wminfo cocoa;
-            [FieldOffset(0)] public INTERNAL_uikit_wminfo uikit;
-            [FieldOffset(0)] public INTERNAL_wayland_wminfo wl;
-            [FieldOffset(0)] public INTERNAL_mir_wminfo mir;
-            [FieldOffset(0)] public INTERNAL_android_wminfo android;
-        }
-
-        public struct SDL_SysWMinfo
-        {
-            public SDL_version version;
-            public SDL_SYSWM_TYPE subsystem;
-            public INTERNAL_SysWMDriverUnion info;
-        }
-
         public static void SDL_ShowSimpleMessageBox(SDL_MessageBoxFlags sdlMessageboxError, string error, string msg, IntPtr windowHandle)
         {
         }
 
-        public static void SDL_GetGlobalMouseState(out int i, out int i1)
+        public static void SDL_GetGlobalMouseState(out float i, out float i1)
         {
             i = 0;
             i1 = 0;
@@ -955,7 +824,7 @@ namespace SDL2
             i1 = 0;
         }
 
-        public static void SDL_GetMouseState(out int positionX, out int positionY)
+        public static void SDL_GetMouseState(out float positionX, out float positionY)
         {
             positionX = 0;
             positionY = 0;
@@ -984,7 +853,7 @@ namespace SDL2
             return SDL_WindowFlags.SDL_WINDOW_BORDERLESS;
         }
 
-        public static void SDL_SetWindowBordered(IntPtr windowHandle, SDL_bool sdlFalse)
+        public static void SDL_SetWindowBordered(IntPtr windowHandle, bool bordered)
         {
         }
 
@@ -993,17 +862,17 @@ namespace SDL2
             
         }
 
-        public static void SDL_GetCurrentDisplayMode(int i, out SDL_DisplayMode sdlDisplayMode)
+        public static void SDL_GetCurrentDisplayMode(uint displayId, out SDL_DisplayMode sdlDisplayMode)
         {
             sdlDisplayMode = new SDL_DisplayMode();
         }
 
-        public static int SDL_GetWindowDisplayIndex(IntPtr windowHandle)
+        public static uint SDL_GetDisplayForWindow(IntPtr windowHandle)
         {
             return 0;
         }
 
-        public static int SDL_GetDisplayUsableBounds(int displayIndex, out SDL_Rect rect)
+        public static int SDL_GetDisplayUsableBounds(uint displayId, out SDL_Rect rect)
         {
             rect = new SDL_Rect();
             rect.x = 0;
@@ -1021,7 +890,7 @@ namespace SDL2
         public struct SDL_Surface
         {
             public uint flags;
-            public IntPtr format;
+            public SDL_PixelFormat format;
             public int w;
             public int h;
             public int pitch;
@@ -1056,17 +925,23 @@ namespace SDL2
             return string.Empty;
         }
 
-        public static unsafe SDL_Surface* SDL_CreateRGBSurface(int i, int biWidth, int biHeight, int i1, int i2, int i3, int i4, uint u)
+        public static SDL_PixelFormat SDL_GetPixelFormatForMasks(int bpp, uint rmask, uint gmask, uint bmask, uint amask)
+        {
+            if (bpp == 32 && rmask == 0x00FF0000 && gmask == 0x0000FF00 && bmask == 0x000000FF && amask == 0xFF000000)
+            {
+                return SDL_PixelFormat.SDL_PIXELFORMAT_ARGB8888;
+            }
+
+            return SDL_PixelFormat.SDL_PIXELFORMAT_UNKNOWN;
+        }
+
+        // MobileUO: allocating and converting SDL surfaces remains unsupported by the Unity shim.
+        public static IntPtr SDL_CreateSurface(int width, int height, SDL_PixelFormat format)
         {
             throw new NotImplementedException();
         }
 
-        public struct SDL_PixelFormat
-        {
-            public uint format;
-        }
-
-        public static IntPtr SDL_ConvertSurfaceFormat(IntPtr surface, uint sdlPixelformatAbgr8888, int i)
+        public static IntPtr SDL_ConvertSurface(IntPtr surface, SDL_PixelFormat format)
         {
             throw new NotImplementedException();
         }
