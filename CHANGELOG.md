@@ -6,7 +6,7 @@ Notable changes to MobileUO, grouped by version.
 
 ## Unreleased (BleedingEdge)
 * ***Fix:*** Fixed profile, Assistant data and last-character loading when switching shards without restarting the app, preventing data from being loaded or saved using the previous shard's paths. [PR #173](https://github.com/MobileUO/MobileUO/pull/173)
-* ***Fix:*** Fixed black or flickering sloped land tiles observed on iPad (Metal) by pooling rendering meshes across all platforms and releasing them when the game unloads. [PR #172](https://github.com/MobileUO/MobileUO/pull/172) ([Jascen](https://github.com/Jascen))
+* ***Fix:*** Fixed black or flickering sloped land tiles observed on iPad (Metal) by pooling rendering meshes across all platforms and releasing them when the game unloads. [PR #172](https://github.com/MobileUO/MobileUO/pull/172) [PR #161](https://github.com/MobileUO/MobileUO/pull/161) ([Jascen](https://github.com/Jascen))
 * ***Improvement:*** Added mesh pool diagnostics to the Debug Gump, including retained and used mesh holders, quad capacity and native memory usage. [PR #172](https://github.com/MobileUO/MobileUO/pull/172)
 
 ## 1.0.41 - 12/31/26
