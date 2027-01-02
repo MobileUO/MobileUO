@@ -27,6 +27,8 @@ namespace Microsoft.Xna.Framework.Graphics
         private readonly VertexAttributeDescriptor[] _vertexLayout;
         private IndexFormat _indexFormat = IndexFormat.UInt16;
 
+        public int QuadCapacity => _quadCapacity;
+
         public MeshHolder(int quadCount)
         {
             Mesh = new Mesh();

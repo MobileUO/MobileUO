@@ -51,7 +51,13 @@ namespace ClassicUO.Renderer
         private Material hueMaterial;
         private Material xbrMaterial;
 
-        private MeshHolder reusedMesh = new MeshHolder(256);
+        // MobileUO: use a separate mesh for each mesh batch within a Unity frame to avoid
+        // modifying previously submitted mesh data. Reusing a single mesh caused rendering
+        // artifacts on iPad (Metal), including black sloped land tiles.
+        // Pooled meshes are available for reuse in subsequent frames.
+        private readonly List<MeshHolder> _frameMeshes = new List<MeshHolder>();
+        private int _frameMeshCount;
+        private int _meshFrame = -1;
 
         public float scale = 1;
         
@@ -81,6 +87,24 @@ namespace ClassicUO.Renderer
         public int TextureSwitchesPerSecond, FlushesPerSecond;
         public int DrawTextures, DrawMeshes;
         public int DrawTexturesPerSecond, DrawMeshesPerSecond;
+
+        public int MeshPoolCount => _frameMeshes.Count;
+        public int MeshPoolQuadCapacity => _frameMeshes.Sum(meshHolder => meshHolder.QuadCapacity);
+
+        // MobileUO: DebugGump updates before rendering, so report usage from the previous Unity frame.
+        public int MeshPoolUsedLastFrame => _meshFrame == UnityEngine.Time.frameCount - 1 ? _frameMeshCount : 0;
+
+        public long GetMeshPoolNativeMemory()
+        {
+            long bytes = 0;
+
+            foreach (MeshHolder meshHolder in _frameMeshes)
+            {
+                bytes += UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(meshHolder.Mesh);
+            }
+
+            return bytes;
+        }
 
         public UltimaBatcher2D(GraphicsDevice device)
         {
@@ -2420,20 +2444,40 @@ namespace ClassicUO.Renderer
             _meshRun[_meshRunCount++] = quad;
         }
 
+        // MobileUO: returns a mesh that has not been used yet this frame
+        private MeshHolder GetFrameMesh()
+        {
+            int frame = UnityEngine.Time.frameCount;
+
+            if (frame != _meshFrame)
+            {
+                _meshFrame = frame;
+                _frameMeshCount = 0;
+            }
+
+            if (_frameMeshCount == _frameMeshes.Count)
+            {
+                _frameMeshes.Add(new MeshHolder(_meshRunCount));
+            }
+
+            return _frameMeshes[_frameMeshCount++];
+        }
+
         public void FlushMeshBatch()
         {
             if (_meshRunCount == 0) 
                 return;
 
             // Populate mesh directly from the array
-            reusedMesh.Populate(_meshRun, 0, _meshRunCount);
+            MeshHolder meshHolder = GetFrameMesh();
+            meshHolder.Populate(_meshRun, 0, _meshRunCount);
 
             var mat = hueMaterial;
             mat.mainTexture = _meshRunTex.UnityTexture;
             mat.SetColor(Hue, new Color(_meshRunHue.x, _meshRunHue.y, _meshRunHue.z));
             mat.SetPass(0);
 
-            Graphics.DrawMeshNow(reusedMesh.Mesh, Vector3.zero, Quaternion.identity);
+            Graphics.DrawMeshNow(meshHolder.Mesh, Vector3.zero, Quaternion.identity);
             DrawMeshes++;
 
             _meshRunCount = 0;
@@ -2704,6 +2748,14 @@ namespace ClassicUO.Renderer
         {
             _vertexInfo = null;
             _basicUOEffect?.Dispose();
+
+            foreach (MeshHolder meshHolder in _frameMeshes)
+            {
+                UnityEngine.Object.Destroy(meshHolder.Mesh);
+            }
+
+            _frameMeshes.Clear();
+            _frameMeshCount = 0;
         }
 
         // MobileUO: make public

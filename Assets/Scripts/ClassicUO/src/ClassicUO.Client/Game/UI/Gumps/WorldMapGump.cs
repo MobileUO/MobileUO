@@ -45,11 +45,18 @@ namespace ClassicUO.Game.UI.Gumps
     {
         public const string USER_MARKERS_FILE = "userMarkers";
 
-        private static readonly string _mapFilesPath = Path.Combine(CUOEnviroment.ExecutablePath, "Data", "Client");
-        private static readonly string _mapIconsPath = Path.Combine(CUOEnviroment.ExecutablePath, "Data", "Client", "MapIcons");
-        private static readonly string _mapsCachePath = Path.Combine(CUOEnviroment.ExecutablePath, "Data", "Client", "MapsCache");
-        private static readonly string UserMarkersFilePath = Path.Combine(CUOEnviroment.ExecutablePath, "Data", "Client", $"{USER_MARKERS_FILE}.usr");
+        // MobileUO: resolve world map paths for the currently selected shard.
+        private static string _mapFilesPath => Path.Combine(CUOEnviroment.ExecutablePath, "Data", "Client");
+        private static string _mapIconsPath => Path.Combine(_mapFilesPath, "MapIcons");
+        private static string _mapsCachePath => Path.Combine(_mapFilesPath, "MapsCache");
+        private static string UserMarkersFilePath => Path.Combine(_mapFilesPath, $"{USER_MARKERS_FILE}.usr");
         private static readonly Dictionary<string, string> _mapCache = new();
+
+        // MobileUO: clear cached map paths when unloading a shard.
+        internal static void DisposeResources()
+        {
+            _mapCache.Clear();
+        }
         public static readonly List<WMapMarkerFile> _markerFiles = new List<WMapMarkerFile>();
         public static readonly Dictionary<string, Texture2D> _markerIcons = new Dictionary<string, Texture2D>();
         private static readonly float[] _zooms = new float[10] { 0.125f, 0.25f, 0.5f, 0.75f, 1f, 1.5f, 2f, 4f, 6f, 8f };
