@@ -167,6 +167,7 @@ namespace ClassicUO
             Scene?.Dispose();
             //AuraManager.Dispose();
             UIManager.Dispose();
+            WorldMapGump.DisposeResources(); // MobileUO
             SolidColorTextureCache.Dispose();
             RenderedText.Dispose();
 
