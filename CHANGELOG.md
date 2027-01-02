@@ -7,6 +7,7 @@ Notable changes to MobileUO, grouped by version.
 ## Unreleased (BleedingEdge)
 * ***Update:*** Updated the ClassicUO base to 1.1.0.221, including the changes from 1.1.0.213 while retaining MobileUO's existing SpriteFont texture upload implementation. [PR #163](https://github.com/MobileUO/MobileUO/pull/163)
 * ***Fix:*** Corrected weapon special ability mappings for flipped Barbed Whip, Spiked Whip and Bladed Whip graphics. [PR #163](https://github.com/MobileUO/MobileUO/pull/163)
+* ***Improvement:*** Ported weather improvements from ClassicUO 1.1.0.231, including dynamic particle density based on viewport size, support for up to 255 weather particles, and improved weather expiration handling. [PR #178](https://github.com/MobileUO/MobileUO/pull/178)
 
 ## 1.0.40 - 12/29/26
 * ***Update:*** Updated the ClassicUO base to 1.1.0.187, including the 1.1.0.182 counter bar overhaul. [PR #141](https://github.com/MobileUO/MobileUO/pull/141) [PR #142](https://github.com/MobileUO/MobileUO/pull/142)
