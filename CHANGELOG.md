@@ -5,9 +5,21 @@ Notable changes to MobileUO, grouped by version.
 ---
 
 ## Unreleased (BleedingEdge)
+* ***Fix:*** Fixed profile, Assistant data and last-character loading when switching shards without restarting the app, preventing data from being loaded or saved using the previous shard's paths. [PR #173](https://github.com/MobileUO/MobileUO/pull/173)
+* ***Fix:*** Fixed season graphic mappings not reloading when switching shards without restarting the app, ensuring each shard uses its own seasonal mappings. [PR #174](https://github.com/MobileUO/MobileUO/pull/174)
+* ***Fix:*** Fixed world map paths and cached map data persisting when switching shards without restarting the app, ensuring each shard uses its own map cache, markers and icons. [PR #176](https://github.com/MobileUO/MobileUO/pull/176)
+* ***Build:*** Restricted Unity Library and iOS IL2CPP cache saves to successful pushes to dev and master, allowing pull request builds to restore existing caches without creating new ones to reduce cache eviction pressure and PR build times. [PR #175](https://github.com/MobileUO/MobileUO/pull/175)
+* ***Fix:*** Fixed black or flickering sloped land tiles observed on iPad (Metal) by pooling rendering meshes across all platforms and releasing them when the game unloads. [PR #172](https://github.com/MobileUO/MobileUO/pull/172) [PR #161](https://github.com/MobileUO/MobileUO/pull/161) ([Jascen](https://github.com/Jascen))
+* ***Improvement:*** Added mesh pool diagnostics to the Debug Gump, including retained and used mesh holders, quad capacity and native memory usage. [PR #172](https://github.com/MobileUO/MobileUO/pull/172)
+* ***Improvement:*** Ported weather improvements from ClassicUO 1.1.0.231, including dynamic particle density based on viewport size, support for up to 255 weather particles, and improved weather expiration handling. [PR #178](https://github.com/MobileUO/MobileUO/pull/178)
+
+## 1.0.41 - 12/31/26
 * ***Update:*** Updated the ClassicUO base to 1.1.0.221, including the changes from 1.1.0.213 while retaining MobileUO's existing SpriteFont texture upload implementation. [PR #163](https://github.com/MobileUO/MobileUO/pull/163)
 * ***Fix:*** Corrected weapon special ability mappings for flipped Barbed Whip, Spiked Whip and Bladed Whip graphics. [PR #163](https://github.com/MobileUO/MobileUO/pull/163)
-* ***Improvement:*** Ported weather improvements from ClassicUO 1.1.0.231, including dynamic particle density based on viewport size, support for up to 255 weather particles, and improved weather expiration handling. [PR #178](https://github.com/MobileUO/MobileUO/pull/178)
+* ***Build:*** Added automated unsigned iOS IPA builds to the build pipeline alongside Android builds, using Linux for Unity project generation and macOS for Xcode compilation. Added iOS Unity Library and IL2CPP compilation caching, and corrected iOS bundle version formatting. [PR #164](https://github.com/MobileUO/MobileUO/pull/164)
+* ***Build:*** Switched iOS Xcode compilation from the ARM64 macOS runner (`macos-15`) to the Intel macOS runner (`macos-15-intel`) to improve runner availability. [PR #165](https://github.com/MobileUO/MobileUO/pull/165)
+* ***Build:*** Refactored the dev and master build pipelines into shared reusable workflows, allowing iOS Xcode compilation to begin independently of Android build completion. Added iOS IPA builds to the production pipeline while retaining production-only Android AAB builds. [PR #167](https://github.com/MobileUO/MobileUO/pull/167)
+* ***Fix:*** Unified Android and iOS application names and identifiers across build environments, using MandoUO (`net.mandaria.mandouo`) for development and staging and MobileUO (`net.mandaria.mobileuo`) for production. [PR #167](https://github.com/MobileUO/MobileUO/pull/167)
 
 ## 1.0.40 - 12/29/26
 * ***Update:*** Updated the ClassicUO base to 1.1.0.187, including the 1.1.0.182 counter bar overhaul. [PR #141](https://github.com/MobileUO/MobileUO/pull/141) [PR #142](https://github.com/MobileUO/MobileUO/pull/142)
